@@ -154,6 +154,7 @@ def _default_model_params(
             "reg_alpha": 1.0,
             "reg_lambda": 1.0,
             "scale_pos_weight": scale_pos,
+            "metric": "auc",
             "random_state": random_state,
             "n_jobs": -1,
             "verbose": -1,
@@ -233,7 +234,7 @@ def train_cv_model(
                 y_tr,
                 eval_set=[(X_val, y_val)],
                 eval_metric="auc",
-                callbacks=[lgb.early_stopping(35, verbose=False)],
+                callbacks=[lgb.early_stopping(35, first_metric_only=True, verbose=False)],
             )
             best_iter = int(getattr(fold_model, "best_iteration_", 0) or base_params["n_estimators"])
         else:
@@ -362,7 +363,7 @@ def tune_lightgbm_optuna(
                 y_tune[tr_idx],
                 eval_set=[(X_tune.iloc[val_idx], y_tune[val_idx])],
                 eval_metric="auc",
-                callbacks=[lgb.early_stopping(25, verbose=False)],
+                callbacks=[lgb.early_stopping(25, first_metric_only=True, verbose=False)],
             )
             oof[val_idx] = model.predict_proba(X_tune.iloc[val_idx])[:, 1]
         auc = float(roc_auc_score(y_tune, oof))

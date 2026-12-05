@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import streamlit as st
+from matplotlib.patches import Patch
+from matplotlib.ticker import FuncFormatter
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -19,7 +21,12 @@ if str(ROOT_DIR) not in sys.path:
 
 from src.api.main import enrich_request_features
 from src.config import BusinessCostMatrixConfig, load_config
-from src.models.decision_engine import CreditDecisionEngine, simulate_portfolio_pnl
+from src.models.decision_engine import (
+    CreditDecisionEngine,
+    format_display_value,
+    format_feature_label,
+    simulate_portfolio_pnl,
+)
 from src.monitoring.drift_report import (
     generate_drift_report,
     select_monitoring_columns,
@@ -221,7 +228,7 @@ def main() -> None:
             c4.metric("Manual Review Share", f"{custom_res['manual_review_rate']:.1%}")
             c5.metric("Approved Default Rate", f"{custom_res['approved_default_rate']:.2%}")
 
-            fig, ax = plt.subplots(figsize=(8, 4))
+            fig, ax = plt.subplots(figsize=(8, 4.2))
             labels = ["Approve All", "Naive 0.50 Cutoff", "3-Zone Policy (Active)"]
             vals = [
                 float(approve_all_res["net_profit"]),
@@ -229,22 +236,48 @@ def main() -> None:
                 float(custom_res["net_profit"]),
             ]
             bars = ax.bar(labels, vals, color=["#95a5a6", "#f39c12", "#27ae60"])
-            ax.set_ylabel("Simulated Net Profit ($)")
-            ax.set_title(
-                f"Portfolio P&L Across {len(ref_df):,} Reference Applications"
-            )
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"${x / 1e6:.1f}M"))
+            y_min = min(0.0, min(vals) * 1.15)
+            y_max = max(max(vals) * 1.18, 1.0)
+            ax.set_ylim(y_min, y_max)
+            ax.grid(axis="y", linestyle="--", alpha=0.35)
+            ax.set_axisbelow(True)
+            ax.set_ylabel("Simulated Net Profit")
+            ax.set_title(f"Portfolio P&L Across {len(ref_df):,} Reference Applications")
             for bar, val in zip(bars, vals, strict=True):
+                offset = (y_max - y_min) * 0.02
                 ax.text(
                     bar.get_x() + bar.get_width() / 2,
-                    val,
+                    val + (offset if val >= 0 else -offset),
                     f"${val:,.0f}",
                     ha="center",
                     va="bottom" if val >= 0 else "top",
+                    fontweight="bold",
                 )
             st.pyplot(fig)
             plt.close(fig)
 
-            st.json(custom_res)
+            policy_rows = [
+                {
+                    "Policy": name,
+                    "Auto-Approve": f"{res['n_approve']:,} ({res['approve_rate']:.1%})",
+                    "Manual Review": f"{res['n_manual_review']:,} ({res['manual_review_rate']:.1%})",
+                    "Auto-Reject": f"{res['n_reject']:,} ({res['reject_rate']:.1%})",
+                    "Default Loss": f"${res['total_default_loss']:,.0f}",
+                    "Review Cost": f"${res['total_review_cost']:,.0f}",
+                    "Opportunity Cost": f"${res['opportunity_cost']:,.0f}",
+                    "Net Profit": f"${res['net_profit']:,.0f}",
+                }
+                for name, res in (
+                    ("Approve All", approve_all_res),
+                    ("Naive 0.50 Cutoff", naive_res),
+                    ("3-Zone Policy (Active)", custom_res),
+                )
+            ]
+            st.dataframe(pd.DataFrame(policy_rows), width="stretch", hide_index=True)
+
+            with st.expander("View Technical Simulation Payload (JSON)"):
+                st.json(custom_res)
 
     with tab2:
         st.subheader("Single Applicant Underwriting & SHAP Audit Trail")
@@ -348,7 +381,6 @@ def main() -> None:
                 "bureau_active_debt_sum": bureau_debt,
             }
         )
-        # Recompute derived ratios from the edited inputs.
         for derived in (
             "CREDIT_TO_INCOME_RATIO",
             "ANNUITY_TO_INCOME_RATIO",
@@ -367,6 +399,7 @@ def main() -> None:
         enriched = enrich_request_features(edited, cfg.data.anomaly_days_employed)
         scored = engine.score_applications(pd.DataFrame([enriched]), include_shap=True)[0]
         cal_pd = float(scored["calibrated_pd"])
+        live_exp_profit = engine.expected_loan_profit(cal_pd, cost_matrix=custom_cm)
 
         if cal_pd < approve_max_pd:
             active_decision = "AUTO_APPROVE"
@@ -378,11 +411,11 @@ def main() -> None:
         m1, m2, m3 = st.columns(3)
         m1.metric("Decision", active_decision)
         m2.metric("Calibrated Default Probability", f"{cal_pd:.2%}")
-        m3.metric("Expected Loan Profit", f"${scored['expected_profit']:,.2f}")
+        m3.metric("Expected Loan Profit", f"${live_exp_profit:,.2f}")
 
         reasons_df = pd.DataFrame(scored["reason_codes"])
         if not reasons_df.empty:
-            fig_shap, ax_shap = plt.subplots(figsize=(8, 3.5))
+            fig_shap, ax_shap = plt.subplots(figsize=(8, 3.6))
             colors = [
                 "#d9534f" if val >= 0 else "#2b7bba"
                 for val in reasons_df["shap_impact"].iloc[::-1]
@@ -392,15 +425,32 @@ def main() -> None:
                 reasons_df["shap_impact"].iloc[::-1],
                 color=colors,
             )
-            ax_shap.axvline(0.0, color="black", linewidth=0.8)
+            ax_shap.axvline(0.0, color="black", linewidth=0.9)
+            ax_shap.grid(axis="x", linestyle="--", alpha=0.35)
+            ax_shap.set_axisbelow(True)
             ax_shap.set_xlabel("SHAP Impact (Log-Odds)")
             ax_shap.set_title("Top Risk Drivers for This Applicant")
+            ax_shap.legend(
+                handles=[
+                    Patch(facecolor="#d9534f", label="Increases Default Risk"),
+                    Patch(facecolor="#2b7bba", label="Reduces Default Risk"),
+                ],
+                loc="lower right",
+            )
             st.pyplot(fig_shap)
             plt.close(fig_shap)
-            st.dataframe(
-                reasons_df[["label", "feature_value", "shap_impact", "reason_text"]],
-                use_container_width=True,
+
+            display_reasons = pd.DataFrame(
+                {
+                    "Risk Factor": reasons_df["label"],
+                    "Applicant Value": [
+                        format_display_value(v) for v in reasons_df["feature_value"]
+                    ],
+                    "SHAP Impact": [f"{v:+.4f}" for v in reasons_df["shap_impact"]],
+                    "Audit Explanation": reasons_df["reason_text"],
+                }
             )
+            st.dataframe(display_reasons, width="stretch", hide_index=True)
 
     with tab3:
         st.subheader("Champion Model Benchmarks & Evidently AI Drift Check")
@@ -411,24 +461,31 @@ def main() -> None:
                 th = minfo["threshold_optimization"]
                 comp_rows.append(
                     {
-                        "Model": mname,
-                        "ROC-AUC": cal_m["roc_auc"],
-                        "PR-AUC": cal_m["pr_auc"],
-                        "KS Stat": cal_m["ks_statistic"],
-                        "Brier (Calibrated)": cal_m["brier_score"],
-                        "ECE (Calibrated)": cal_m["ece"],
-                        "Net Profit ($)": th["best_metrics"]["net_profit"],
-                        "Lift vs Naive 0.50 ($)": th["profit_lift_vs_naive_050"],
+                        "Model": mname.upper(),
+                        "ROC-AUC": f"{cal_m['roc_auc']:.4f}",
+                        "PR-AUC": f"{cal_m['pr_auc']:.4f}",
+                        "KS Stat": f"{cal_m['ks_statistic']:.2%}",
+                        "Brier (Calibrated)": f"{cal_m['brier_score']:.4f}",
+                        "ECE (Calibrated)": f"{cal_m['ece']:.5f}",
+                        "Net Profit": f"${th['best_metrics']['net_profit']:,.0f}",
+                        "Lift vs Naive 0.50": f"+${th['profit_lift_vs_naive_050']:,.0f}",
                     }
                 )
-            st.dataframe(pd.DataFrame(comp_rows), use_container_width=True)
+            st.dataframe(pd.DataFrame(comp_rows), width="stretch", hide_index=True)
 
         if importance_data:
-            imp_df = pd.DataFrame(importance_data).head(15)
-            fig_imp, ax_imp = plt.subplots(figsize=(8, 4.5))
-            ax_imp.barh(imp_df["feature"].iloc[::-1], imp_df["gain"].iloc[::-1], color="#2b7bba")
-            ax_imp.set_title("Top 15 Features by Split Gain")
-            ax_imp.set_xlabel("Total Gain")
+            imp_df = pd.DataFrame(importance_data).head(15).copy()
+            imp_df["business_label"] = [format_feature_label(f) for f in imp_df["feature"]]
+            fig_imp, ax_imp = plt.subplots(figsize=(8.5, 4.8))
+            ax_imp.barh(
+                imp_df["business_label"].iloc[::-1],
+                imp_df["gain"].iloc[::-1],
+                color="#2b7bba",
+            )
+            ax_imp.grid(axis="x", linestyle="--", alpha=0.35)
+            ax_imp.set_axisbelow(True)
+            ax_imp.set_title("Top 15 Portfolio Risk Drivers by Split Gain")
+            ax_imp.set_xlabel("Total Split Gain")
             st.pyplot(fig_imp)
             plt.close(fig_imp)
 
@@ -447,12 +504,21 @@ def main() -> None:
                 output_json=drift_dir / "drift_summary.json",
                 monitored_columns=monitored,
             )
-            st.success(
-                f"Drift audit complete: {summary['drifted_columns_count']}/"
-                f"{summary['n_monitored_columns']} columns drifted "
-                f"({summary['drift_share']:.1%})."
+            d1, d2, d3, d4 = st.columns(4)
+            d1.metric("Monitored Columns", summary["n_monitored_columns"])
+            d2.metric("Drifted Columns", summary["drifted_columns_count"])
+            d3.metric("Drift Share", f"{summary['drift_share']:.1%}")
+            d4.metric(
+                "Dataset Drift Alert",
+                "TRIGGERED" if summary["dataset_drift_detected"] else "MONITORING",
             )
-            st.json(summary)
+            if summary.get("drifted_columns"):
+                st.markdown("**Columns with Statistically Significant Shift:**")
+                for col in summary["drifted_columns"]:
+                    st.markdown(f"- {format_feature_label(col)} (`{col}`)")
+
+            with st.expander("View Technical Drift Payload (JSON)"):
+                st.json(summary)
 
 
 if __name__ == "__main__":

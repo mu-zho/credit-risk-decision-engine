@@ -58,6 +58,32 @@ FEATURE_DESCRIPTIONS: dict[str, str] = {
     "pos_dpd_max": "Max POS Cash Loan Days Past Due",
     "cc_utilization_mean": "Average Credit Card Limit Utilization",
     "cc_last_6m_utilization_mean": "Recent Credit Card Utilization (Last 6M)",
+    "NAME_EDUCATION_TYPE": "Education Level",
+    "CODE_GENDER": "Applicant Gender",
+    "FLAG_OWN_CAR": "Car Ownership",
+    "FLAG_OWN_REALTY": "Real Estate Ownership",
+    "FLAG_DOCUMENT_3": "Submitted Primary Loan Document",
+    "ORGANIZATION_TYPE": "Employer Industry / Organization",
+    "DAYS_ID_PUBLISH": "Days Since ID Document Updated",
+    "DAYS_REGISTRATION": "Days Since Registration Changed",
+    "DAYS_LAST_PHONE_CHANGE": "Days Since Last Phone Change",
+    "OWN_CAR_AGE": "Owned Car Age (Years)",
+    "CNT_CHILDREN": "Number of Children",
+    "CNT_FAM_MEMBERS": "Household Family Size",
+    "INCOME_PER_FAMILY_MEMBER": "Annual Income per Family Member",
+    "CHILDREN_RATIO": "Dependents-to-Family Ratio",
+    "DOCUMENT_COUNT": "Total Verification Documents Submitted",
+    "pos_cnt_instalment_future_mean": "Avg. Remaining POS Loan Installments",
+    "pos_last_12m_dpd_count": "POS Past-Due Months (Last 12M)",
+    "pos_prev_nunique": "Distinct Historical POS Loans",
+    "pos_active_count": "Active POS Loan Monthly Records",
+    "prev_amt_annuity_mean": "Prior Loans Avg. Monthly Annuity",
+    "prev_app_count": "Total Prior Loan Applications",
+    "prev_amt_credit_mean": "Prior Loans Avg. Credit Amount",
+    "inst_last_180d_dpd_max": "Max Installment Delay (Last 180D)",
+    "inst_dpd_mean": "Avg. Installment Days Past Due",
+    "inst_payment_ratio_mean": "Avg. Installment Payment-to-Due Ratio",
+    "bureau_days_credit_max": "Days Since Most Recent Bureau Credit",
 }
 
 
@@ -66,6 +92,23 @@ def format_feature_label(name: str) -> str:
     if name in FEATURE_DESCRIPTIONS:
         return FEATURE_DESCRIPTIONS[name]
     return name.replace("_", " ").title()
+
+
+def format_display_value(val: float | str | None) -> str:
+    """Format a scalar feature value cleanly for audit explanations and UI tables."""
+    if val is None:
+        return "missing"
+    if isinstance(val, bool):
+        return str(val)
+    if isinstance(val, int):
+        return f"{val:,}"
+    if isinstance(val, float):
+        if abs(val) >= 100.0:
+            return f"{val:,.1f}"
+        if abs(val) >= 1.0:
+            return f"{val:.2f}"
+        return f"{val:.3f}"
+    return str(val)
 
 
 class ProbabilityCalibrator:
@@ -353,11 +396,16 @@ class CreditDecisionEngine:
             return "HIGH"
         return "MEDIUM"
 
-    def expected_loan_profit(self, pd_score: float) -> float:
+    def expected_loan_profit(
+        self,
+        pd_score: float,
+        cost_matrix: BusinessCostMatrixConfig | None = None,
+    ) -> float:
         """Compute expected dollar profit/loss for an approved loan at ``pd_score``."""
-        loan_amt = float(self.cost_matrix.avg_loan_amount)
-        margin = loan_amt * float(self.cost_matrix.interest_margin_rate)
-        lgd = loan_amt * float(self.cost_matrix.loss_given_default_rate)
+        cm = cost_matrix if cost_matrix is not None else self.cost_matrix
+        loan_amt = float(cm.avg_loan_amount)
+        margin = loan_amt * float(cm.interest_margin_rate)
+        lgd = loan_amt * float(cm.loss_given_default_rate)
         return round((1.0 - pd_score) * margin - pd_score * lgd, 2)
 
     def score_applications(
@@ -396,10 +444,12 @@ class CreditDecisionEngine:
                     impact = float(row_shap[int(feat_idx)])
                     raw_val = aligned.iloc[idx, int(feat_idx)]
                     clean_val = _to_json_scalar(raw_val)
+                    if isinstance(clean_val, float):
+                        clean_val = round(clean_val, 4)
                     label = format_feature_label(fname)
                     direction = "increases_risk" if impact >= 0.0 else "decreases_risk"
                     verb = "increases" if impact >= 0.0 else "reduces"
-                    val_str = "missing" if clean_val is None else str(clean_val)
+                    val_str = format_display_value(clean_val)
                     reasons.append(
                         {
                             "feature": fname,
