@@ -1,4 +1,4 @@
-.PHONY: install lint test ingest validate features train drift api dashboard docker-build docker-run
+.PHONY: install lint test ingest validate features train drift fairness api dashboard docker-build docker-run compose-up
 
 install:
 	uv sync --extra dev
@@ -24,6 +24,9 @@ train:
 drift:
 	uv run python -m src.monitoring.drift_report --simulate-stress
 
+fairness:
+	uv run python -m src.monitoring.fairness_audit
+
 api:
 	uv run uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
 
@@ -35,3 +38,6 @@ docker-build:
 
 docker-run:
 	docker run --rm -p 8000:8000 -v $(CURDIR)/models:/app/models:ro credit-risk-decision-engine
+
+compose-up:
+	docker compose up --build

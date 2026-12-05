@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import streamlit as st
+import streamlit.components.v1 as components
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter
 
@@ -32,6 +33,7 @@ from src.monitoring.drift_report import (
     select_monitoring_columns,
     simulate_drifted_batch,
 )
+from src.monitoring.fairness_audit import run_fairness_audit
 
 st.set_page_config(
     page_title="Credit Risk Decision Engine",
@@ -489,8 +491,53 @@ def main() -> None:
             st.pyplot(fig_imp)
             plt.close(fig_imp)
 
+        if ref_df is not None and "calibrated_pd" in ref_df.columns:
+            st.divider()
+            st.subheader("Fairness & Regulatory Compliance Audit (ECOA 80% Rule)")
+            fairness = run_fairness_audit(
+                df=ref_df,
+                approve_max_pd=approve_max_pd,
+                reject_min_pd=reject_min_pd,
+                target_col=cfg.data.target_col,
+            )
+            attrs = fairness.get("attributes", {})
+            if attrs:
+                f_cols = st.columns(len(attrs))
+                for idx, (attr_name, attr_res) in enumerate(attrs.items()):
+                    status = "PASS (>= 0.80)" if attr_res["passes_80pct_rule"] else "REVIEW (< 0.80)"
+                    f_cols[idx].metric(
+                        f"{format_feature_label(attr_name)} Disparate Impact",
+                        f"{attr_res['disparate_impact_ratio']:.2f}",
+                        delta=status,
+                    )
+
+                for attr_name, attr_res in attrs.items():
+                    st.markdown(f"**Subgroup Breakdown — {format_feature_label(attr_name)}**")
+                    grp_rows = [
+                        {
+                            "Subgroup": g["group"],
+                            "Applicants": f"{g['n_applicants']:,}",
+                            "Approve Rate": f"{g['approve_rate']:.1%}",
+                            "Manual Review": f"{g['manual_review_rate']:.1%}",
+                            "Reject Rate": f"{g['reject_rate']:.1%}",
+                            "Mean Pred PD": f"{g['mean_predicted_pd']:.2%}",
+                            "Observed Default": (
+                                f"{g['observed_default_rate']:.2%}"
+                                if g["observed_default_rate"] is not None
+                                else "N/A"
+                            ),
+                            "ROC-AUC": f"{g['roc_auc']:.4f}" if g["roc_auc"] is not None else "N/A",
+                        }
+                        for g in attr_res["groups"]
+                    ]
+                    st.dataframe(pd.DataFrame(grp_rows), width="stretch", hide_index=True)
+
+        st.divider()
+        st.subheader("Evidently AI Data Drift Audit")
+        drift_dir = ROOT_DIR / cfg.paths.drift_report_dir
+        drift_html_path = drift_dir / "data_drift_report.html"
+
         if ref_df is not None and st.button("Run Simulated Stress Drift Audit (Evidently AI)"):
-            drift_dir = ROOT_DIR / cfg.paths.drift_report_dir
             drifted_df = simulate_drifted_batch(ref_df, random_state=cfg.project.random_state)
             monitored = select_monitoring_columns(
                 ref_df,
@@ -500,7 +547,7 @@ def main() -> None:
             summary = generate_drift_report(
                 reference_df=ref_df,
                 current_df=drifted_df,
-                output_html=drift_dir / "data_drift_report.html",
+                output_html=drift_html_path,
                 output_json=drift_dir / "drift_summary.json",
                 monitored_columns=monitored,
             )
@@ -519,6 +566,17 @@ def main() -> None:
 
             with st.expander("View Technical Drift Payload (JSON)"):
                 st.json(summary)
+
+        if drift_html_path.is_file():
+            html_bytes = drift_html_path.read_bytes()
+            st.download_button(
+                label="Download Evidently HTML Drift Report",
+                data=html_bytes,
+                file_name="data_drift_report.html",
+                mime="text/html",
+            )
+            if st.checkbox("Preview Evidently HTML Report Inline"):
+                components.html(html_bytes.decode("utf-8"), height=650, scrolling=True)
 
 
 if __name__ == "__main__":

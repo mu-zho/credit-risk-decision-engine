@@ -350,6 +350,24 @@ class CreditDecisionEngine:
         self.top_k_reason_codes = int(top_k_reason_codes)
         self.cost_matrix = cost_matrix
         self.model_name = model_name
+        self._explainer: shap.TreeExplainer | None = None
+
+    def __getstate__(self) -> dict[str, Any]:
+        """Exclude cached SHAP explainer from pickle serialization."""
+        state = self.__dict__.copy()
+        state["_explainer"] = None
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Restore pickled state cleanly with an uninitialized explainer cache."""
+        self.__dict__.update(state)
+        self._explainer = None
+
+    def _get_explainer(self) -> shap.TreeExplainer:
+        """Lazily build and cache ``shap.TreeExplainer`` for low-latency scoring."""
+        if self._explainer is None:
+            self._explainer = shap.TreeExplainer(self.model)
+        return self._explainer
 
     def align_features(self, df: pd.DataFrame) -> pd.DataFrame:
         """Align columns and dtypes to the exact training schema."""
@@ -423,7 +441,7 @@ class CreditDecisionEngine:
         shap_matrix: np.ndarray | None = None
 
         if include_shap and len(aligned) > 0:
-            explainer = shap.TreeExplainer(self.model)
+            explainer = self._get_explainer()
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", UserWarning)
                 raw_shap = explainer.shap_values(aligned)

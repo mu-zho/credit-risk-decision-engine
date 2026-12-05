@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import joblib
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
@@ -176,3 +177,24 @@ def test_portable_xgboost_save_and_load_roundtrip(tmp_path: Path) -> None:
         [r["calibrated_pd"] for r in new_res]
     )
     assert len(new_res[0]["reason_codes"]) == 3
+
+
+def test_decision_engine_caches_shap_explainer_and_pickles(
+    sample_engine: CreditDecisionEngine,
+    tmp_path: Path,
+) -> None:
+    """Verify lazy SHAP explainer reuse and clean pickle serialization without _explainer."""
+    row = pd.DataFrame([{"EXT_SOURCE_MEAN": 0.6, "CODE_GENDER": "F"}])
+    sample_engine.score_applications(row, include_shap=True)
+    first_explainer = sample_engine._explainer
+    assert first_explainer is not None
+
+    sample_engine.score_applications(row, include_shap=True)
+    assert sample_engine._explainer is first_explainer
+
+    pkl_path = tmp_path / "cached_engine.joblib"
+    joblib.dump(sample_engine, pkl_path)
+    unpickled: CreditDecisionEngine = joblib.load(pkl_path)
+    assert unpickled._explainer is None
+    res = unpickled.score_applications(row, include_shap=True)
+    assert len(res[0]["reason_codes"]) == 3

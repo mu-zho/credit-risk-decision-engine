@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from src.monitoring.drift_report import generate_drift_report, simulate_drifted_batch
+from src.monitoring.fairness_audit import audit_group_fairness, run_fairness_audit
 
 
 def test_generate_drift_report_creates_html_and_summary(tmp_path: Path) -> None:
@@ -43,3 +44,32 @@ def test_generate_drift_report_creates_html_and_summary(tmp_path: Path) -> None:
 
     loaded = json.loads(json_out.read_text(encoding="utf-8"))
     assert loaded["drifted_columns_count"] == summary["drifted_columns_count"]
+
+
+def test_fairness_audit_pass_and_fail_80pct_rule() -> None:
+    """Verify disparate impact 80% rule detection and derived AGE_BAND auditing."""
+    # Balanced groups -> passes 80% rule (DI ratio = 1.0)
+    balanced_df = pd.DataFrame(
+        {
+            "CODE_GENDER": ["F"] * 40 + ["M"] * 40,
+            "AGE_YEARS": [26.0] * 40 + [40.0] * 40,
+            "calibrated_pd": ([0.04] * 30 + [0.15] * 10) * 2,
+            "TARGET": ([0] * 38 + [1] * 2) * 2,
+        }
+    )
+    audit_ok = run_fairness_audit(balanced_df, approve_max_pd=0.09, reject_min_pd=0.27)
+    assert audit_ok["attributes"]["CODE_GENDER"]["disparate_impact_ratio"] == 1.0
+    assert audit_ok["attributes"]["CODE_GENDER"]["passes_80pct_rule"] is True
+    assert audit_ok["attributes"]["AGE_BAND"]["passes_80pct_rule"] is True
+
+    # Skewed approval rates (90% vs 40% -> DI = 0.4444 < 0.80) -> fails 80% rule
+    skewed_df = pd.DataFrame(
+        {
+            "CODE_GENDER": ["F"] * 40 + ["M"] * 40,
+            "calibrated_pd": ([0.04] * 36 + [0.35] * 4) + ([0.04] * 16 + [0.35] * 24),
+            "TARGET": ([0] * 36 + [1] * 4) + ([0] * 30 + [1] * 10),
+        }
+    )
+    audit_fail = audit_group_fairness(skewed_df, group_col="CODE_GENDER")
+    assert audit_fail["disparate_impact_ratio"] < 0.80
+    assert audit_fail["passes_80pct_rule"] is False
