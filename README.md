@@ -25,12 +25,14 @@ Optimizing a 3-zone policy (**Auto-Approve `< 8%` PD**, **Manual Review `8%–22
 |---|---:|---:|---:|---:|
 | **OOF ROC-AUC / PR-AUC** | N/A *(no model)* | `0.7868` / `0.2778` *(same model)* | `0.7836` / `0.2735` | **`0.7868`** / **`0.2778`** |
 | **KS-Statistic** | N/A *(no model)* | `43.50%` *(same model)* | `42.72%` | **`43.50%`** |
-| **Calibration (Brier / ECE)** | N/A *(no model)* | `0.1741` / `0.2946` *(raw)* | `0.0661` / `0.00038` | **`0.0659`** / **`0.00020`** *(isotonic)* |
+| **Calibration (Brier / ECE)** | N/A *(no model)* | `0.0659` / `0.00020` *(isotonic)* | `0.0661` / `0.00038` | **`0.0659`** / **`0.00020`** *(isotonic)* |
 | **Decision Cutoffs** | None *(100% approve)* | `0.50` / `0.50` | `8%` / `24%` | **`8%` / `22%`** |
 | **Approved Default Rate** | `8.07%` | `7.78%` | `3.44%` | **`3.23%`** *(-58% vs Naive)* |
 | **Total Default Loss (307k apps)** | `$211.01M` | `$202.26M` | `$87.32M` | **`$81.36M`** |
 | **Simulated Net Profit (OOF)** | `$213.02M` | `$220.63M` | `$298.01M` | **`$298.80M`** (**`+$78.17M` lift**) |
 | **Net Profit / Application** | `$692.71` | `$717.48` | `$969.11` | **`$971.66`** (**`+$254.18` / app**) |
+
+> **Calibration note:** Both `Naive 0.50 Cutoff` and `Champion Engine (LightGBM)` evaluate on the same isotonic-calibrated OOF probabilities to isolate the P&L impact of cost-sensitive thresholding. Before calibration, raw class-weighted LightGBM scores recorded `ROC-AUC 0.7874`, `KS 43.56%`, `Brier 0.1741`, and `ECE 0.2946`.
 
 ---
 
