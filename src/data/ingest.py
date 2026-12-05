@@ -36,38 +36,45 @@ def _sql_literal(path: Path) -> str:
 
 
 def ensure_kaggle_credentials() -> Path | None:
-    """Ensure Kaggle API credentials are available via env vars or ``kaggle.json``.
+    """Ensure Kaggle API credentials are available via env vars or token files.
 
-    Checks ``KAGGLE_USERNAME`` + ``KAGGLE_KEY`` env vars first, then ``KAGGLE_CONFIG_DIR``,
-    current working directory (``./kaggle.json``), and ``~/.kaggle/kaggle.json``.
+    Checks ``KAGGLE_API_TOKEN`` first, then legacy ``KAGGLE_USERNAME`` + ``KAGGLE_KEY``
+    env vars, and finally ``access_token`` or ``kaggle.json`` in ``KAGGLE_CONFIG_DIR``,
+    current working directory, and ``~/.kaggle``.
     """
-    if os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY"):
-        logger.info("Using Kaggle credentials from environment variables.")
+    if os.environ.get("KAGGLE_API_TOKEN"):
+        logger.info("Using Kaggle credentials from KAGGLE_API_TOKEN environment variable.")
         return None
 
-    candidates: list[Path] = []
-    if config_dir := os.environ.get("KAGGLE_CONFIG_DIR"):
-        candidates.append(Path(config_dir) / "kaggle.json")
-    cwd_token = Path.cwd() / "kaggle.json"
-    home_token = Path.home() / ".kaggle" / "kaggle.json"
-    candidates.extend([cwd_token, home_token])
+    if os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY"):
+        logger.info("Using Kaggle credentials from legacy environment variables.")
+        return None
 
-    for candidate in candidates:
-        if candidate.is_file():
-            if candidate == cwd_token and not os.environ.get("KAGGLE_CONFIG_DIR"):
-                os.environ["KAGGLE_CONFIG_DIR"] = str(Path.cwd())
-            try:
-                if os.name != "nt":
-                    candidate.chmod(0o600)
-            except OSError:
-                pass
-            logger.info("Found Kaggle credentials at %s", candidate)
-            return candidate
+    search_dirs: list[Path] = []
+    if config_dir := os.environ.get("KAGGLE_CONFIG_DIR"):
+        search_dirs.append(Path(config_dir))
+    cwd_dir = Path.cwd()
+    home_kaggle_dir = Path.home() / ".kaggle"
+    search_dirs.extend([cwd_dir, home_kaggle_dir])
+
+    for directory in search_dirs:
+        for filename in ("access_token", "kaggle.json"):
+            candidate = directory / filename
+            if candidate.is_file():
+                if directory == cwd_dir and not os.environ.get("KAGGLE_CONFIG_DIR"):
+                    os.environ["KAGGLE_CONFIG_DIR"] = str(cwd_dir)
+                try:
+                    if os.name != "nt":
+                        candidate.chmod(0o600)
+                except OSError:
+                    pass
+                logger.info("Found Kaggle credentials at %s", candidate)
+                return candidate
 
     raise FileNotFoundError(
-        "Kaggle credentials not found. Provide KAGGLE_USERNAME & KAGGLE_KEY env vars or place "
-        "'kaggle.json' in ~/.kaggle/kaggle.json (or project root ./kaggle.json, or upload it "
-        "in Google Colab)."
+        "Kaggle credentials not found. Set KAGGLE_API_TOKEN (recommended), save the token "
+        "to ~/.kaggle/access_token, or provide legacy kaggle.json / KAGGLE_USERNAME & "
+        "KAGGLE_KEY."
     )
 
 

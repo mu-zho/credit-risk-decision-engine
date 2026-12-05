@@ -9,7 +9,11 @@ import polars as pl
 import pytest
 
 from src.config import load_config
-from src.data.ingest import convert_all_tables, convert_csv_to_parquet
+from src.data.ingest import (
+    convert_all_tables,
+    convert_csv_to_parquet,
+    ensure_kaggle_credentials,
+)
 from src.data.validate import (
     audit_application_anomalies,
     check_referential_integrity,
@@ -261,3 +265,33 @@ def test_check_referential_integrity_and_validate_all(tmp_path: Path) -> None:
     assert summary["schema_validation"]["bureau"]["status"] == "valid"
     assert summary["schema_validation"]["previous_application"]["status"] == "missing"
     assert report_file.is_file()
+
+
+def test_ensure_kaggle_credentials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify KAGGLE_API_TOKEN env var, access_token file, legacy kaggle.json, and missing error."""
+    for var in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_CONFIG_DIR"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+    with pytest.raises(FileNotFoundError):
+        ensure_kaggle_credentials()
+
+    # 1. New KAGGLE_API_TOKEN env var
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "KGAT_dummy_token_for_test")
+    assert ensure_kaggle_credentials() is None
+    monkeypatch.delenv("KAGGLE_API_TOKEN")
+
+    # 2. access_token file inside KAGGLE_CONFIG_DIR
+    cfg_dir = tmp_path / "kaggle_cfg"
+    cfg_dir.mkdir()
+    token_file = cfg_dir / "access_token"
+    token_file.write_text("KGAT_dummy_token_for_test", encoding="utf-8")
+    monkeypatch.setenv("KAGGLE_CONFIG_DIR", str(cfg_dir))
+    assert ensure_kaggle_credentials() == token_file
+
+    # 3. Legacy kaggle.json fallback inside KAGGLE_CONFIG_DIR
+    token_file.unlink()
+    legacy_file = cfg_dir / "kaggle.json"
+    legacy_file.write_text('{"username":"u","key":"k"}', encoding="utf-8")
+    assert ensure_kaggle_credentials() == legacy_file

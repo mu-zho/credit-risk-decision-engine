@@ -21,6 +21,7 @@ mlruns/
 mlartifacts/
 .env
 kaggle.json
+access_token
 
 # Notebook checkpoints & OS files
 .ipynb_checkpoints/
