@@ -9,6 +9,9 @@ os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 import argparse
 import json
 import logging
+import shutil
+import subprocess
+import time
 from pathlib import Path
 from typing import Any, Literal
 
@@ -116,6 +119,19 @@ def prepare_feature_matrix(
     return X, y, feature_names, categorical_categories
 
 
+def _has_nvidia_gpu() -> bool:
+    """Return True if an NVIDIA GPU is available for XGBoost CUDA acceleration."""
+    if not shutil.which("nvidia-smi"):
+        return False
+    res = subprocess.run(
+        ["nvidia-smi", "-L"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    return res.returncode == 0
+
+
 def _default_model_params(
     model_type: str,
     y: np.ndarray,
@@ -128,8 +144,8 @@ def _default_model_params(
 
     if model_type == "lightgbm":
         return {
-            "n_estimators": 1500,
-            "learning_rate": 0.03,
+            "n_estimators": 1000,
+            "learning_rate": 0.05,
             "num_leaves": 31,
             "max_depth": 6,
             "min_child_samples": 50,
@@ -145,8 +161,8 @@ def _default_model_params(
         }
     if model_type == "xgboost":
         return {
-            "n_estimators": 1500,
-            "learning_rate": 0.03,
+            "n_estimators": 1000,
+            "learning_rate": 0.05,
             "max_depth": 5,
             "min_child_weight": 10,
             "subsample": 0.8,
@@ -155,6 +171,8 @@ def _default_model_params(
             "reg_lambda": 2.0,
             "scale_pos_weight": scale_pos,
             "tree_method": "hist",
+            "device": "cuda" if _has_nvidia_gpu() else "cpu",
+            "max_bin": 256,
             "enable_categorical": True,
             "eval_metric": "auc",
             "random_state": random_state,
@@ -204,6 +222,7 @@ def train_cv_model(
     best_iterations: list[int] = []
 
     for fold_idx, (train_idx, val_idx) in enumerate(skf.split(X, y), start=1):
+        fold_t0 = time.perf_counter()
         fold_indices.append((train_idx, val_idx))
         X_tr, y_tr = X.iloc[train_idx], y[train_idx]
         X_val, y_val = X.iloc[val_idx], y[val_idx]
@@ -215,12 +234,12 @@ def train_cv_model(
                 y_tr,
                 eval_set=[(X_val, y_val)],
                 eval_metric="auc",
-                callbacks=[lgb.early_stopping(50, verbose=False)],
+                callbacks=[lgb.early_stopping(35, verbose=False)],
             )
             best_iter = int(getattr(fold_model, "best_iteration_", 0) or base_params["n_estimators"])
         else:
             xgb_params = dict(base_params)
-            xgb_params["early_stopping_rounds"] = 50
+            xgb_params["early_stopping_rounds"] = 35
             fold_model = xgb.XGBClassifier(**xgb_params)
             fold_model.fit(
                 X_tr,
@@ -233,8 +252,18 @@ def train_cv_model(
                 best_iter = int(base_params["n_estimators"])
 
         best_iterations.append(max(best_iter, 10))
-        oof_raw[val_idx] = fold_model.predict_proba(X_val)[:, 1]
-        logger.debug("%s fold %d best_iteration=%d", model_type, fold_idx, best_iter)
+        fold_preds = fold_model.predict_proba(X_val)[:, 1]
+        oof_raw[val_idx] = fold_preds
+        fold_auc = float(roc_auc_score(y_val, fold_preds))
+        logger.info(
+            "%s fold %d/%d done in %.1fs (best_iter=%d, val_auc=%.4f)",
+            model_type,
+            fold_idx,
+            n_splits,
+            time.perf_counter() - fold_t0,
+            best_iter,
+            fold_auc,
+        )
 
     # Leak-free OOF calibration: fit calibrator on other folds' OOF predictions.
     oof_cal = np.zeros(len(y), dtype=np.float64)
@@ -251,12 +280,15 @@ def train_cv_model(
     refit_params["n_estimators"] = refit_trees
     refit_params.pop("early_stopping_rounds", None)
 
+    logger.info("Refitting full %s model (%d trees)...", model_type, refit_trees)
+    refit_t0 = time.perf_counter()
     if model_type == "lightgbm":
         final_model = lgb.LGBMClassifier(**refit_params)
         final_model.fit(X, y)
     else:
         final_model = xgb.XGBClassifier(**refit_params)
         final_model.fit(X, y, verbose=False)
+    logger.info("Full %s refit done in %.1fs.", model_type, time.perf_counter() - refit_t0)
 
     raw_metrics = compute_classification_metrics(y, oof_raw)
     cal_metrics = compute_classification_metrics(y, oof_cal)
@@ -282,18 +314,38 @@ def tune_lightgbm_optuna(
     n_trials: int = 15,
     n_splits: int = 3,
     random_state: int = 42,
+    tuning_max_rows: int = 80_000,
 ) -> dict[str, Any]:
     """Tune LightGBM hyperparameters with Optuna using Stratified K-Fold ROC-AUC."""
     optuna.logging.set_verbosity(optuna.logging.WARNING)
+    if len(y) > tuning_max_rows:
+        _, X_tune, _, y_tune = train_test_split(
+            X,
+            y,
+            test_size=tuning_max_rows,
+            stratify=y,
+            random_state=random_state,
+        )
+        X_tune = X_tune.reset_index(drop=True)
+        logger.info(
+            "Optuna LightGBM tuning using stratified sample of %d/%d rows (%d trials)...",
+            len(y_tune),
+            len(y),
+            n_trials,
+        )
+    else:
+        X_tune, y_tune = X, y
+
     cv_splits = min(n_splits, 3)
     skf = StratifiedKFold(n_splits=cv_splits, shuffle=True, random_state=random_state)
-    base = _default_model_params("lightgbm", y, random_state)
+    base = _default_model_params("lightgbm", y_tune, random_state)
 
     def objective(trial: optuna.Trial) -> float:
+        t0 = time.perf_counter()
         trial_params = {
             **base,
-            "n_estimators": 800,
-            "learning_rate": trial.suggest_float("learning_rate", 0.015, 0.08, log=True),
+            "n_estimators": 400,
+            "learning_rate": trial.suggest_float("learning_rate", 0.03, 0.10, log=True),
             "num_leaves": trial.suggest_int("num_leaves", 16, 64),
             "max_depth": trial.suggest_int("max_depth", 4, 8),
             "min_child_samples": trial.suggest_int("min_child_samples", 20, 150),
@@ -303,18 +355,26 @@ def tune_lightgbm_optuna(
             "reg_lambda": trial.suggest_float("reg_lambda", 1e-2, 10.0, log=True),
         }
 
-        oof = np.zeros(len(y), dtype=np.float64)
-        for tr_idx, val_idx in skf.split(X, y):
+        oof = np.zeros(len(y_tune), dtype=np.float64)
+        for tr_idx, val_idx in skf.split(X_tune, y_tune):
             model = lgb.LGBMClassifier(**trial_params)
             model.fit(
-                X.iloc[tr_idx],
-                y[tr_idx],
-                eval_set=[(X.iloc[val_idx], y[val_idx])],
+                X_tune.iloc[tr_idx],
+                y_tune[tr_idx],
+                eval_set=[(X_tune.iloc[val_idx], y_tune[val_idx])],
                 eval_metric="auc",
-                callbacks=[lgb.early_stopping(30, verbose=False)],
+                callbacks=[lgb.early_stopping(25, verbose=False)],
             )
-            oof[val_idx] = model.predict_proba(X.iloc[val_idx])[:, 1]
-        return float(roc_auc_score(y, oof))
+            oof[val_idx] = model.predict_proba(X_tune.iloc[val_idx])[:, 1]
+        auc = float(roc_auc_score(y_tune, oof))
+        logger.info(
+            "Optuna trial %d/%d: ROC-AUC=%.4f (%.1fs)",
+            trial.number + 1,
+            n_trials,
+            auc,
+            time.perf_counter() - t0,
+        )
+        return auc
 
     sampler = optuna.samplers.TPESampler(seed=random_state)
     study = optuna.create_study(direction="maximize", sampler=sampler)
