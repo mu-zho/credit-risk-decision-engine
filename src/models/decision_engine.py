@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import warnings
+from pathlib import Path
 from typing import Any, Literal
 
+import joblib
 import numpy as np
 import pandas as pd
 import shap
+import xgboost as xgb
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 
@@ -424,3 +427,63 @@ class CreditDecisionEngine:
             )
 
         return results
+
+    def save_portable(self, model_dir: Path) -> Path:
+        """Persist engine metadata, native XGBoost JSON (if applicable), and joblib bundle."""
+        model_dir = Path(model_dir)
+        model_dir.mkdir(parents=True, exist_ok=True)
+
+        meta = {
+            "calibrator": self.calibrator,
+            "feature_names": self.feature_names,
+            "categorical_categories": self.categorical_categories,
+            "approve_max_pd": self.approve_max_pd,
+            "reject_min_pd": self.reject_min_pd,
+            "top_k_reason_codes": self.top_k_reason_codes,
+            "cost_matrix": self.cost_matrix.model_dump(),
+            "model_name": self.model_name,
+        }
+        joblib.dump(meta, model_dir / "engine_metadata.joblib", compress=3)
+
+        if self.model_name == "xgboost" and hasattr(self.model, "save_model"):
+            self.model.save_model(str(model_dir / "xgboost_model.json"))
+
+        engine_path = model_dir / "decision_engine.joblib"
+        joblib.dump(self, engine_path, compress=3)
+        return engine_path
+
+    @classmethod
+    def load_from_dir(cls, model_dir: Path) -> CreditDecisionEngine:
+        """Load ``CreditDecisionEngine`` using portable XGBoost JSON when available."""
+        model_dir = Path(model_dir)
+        xgb_json = model_dir / "xgboost_model.json"
+        meta_path = model_dir / "engine_metadata.joblib"
+
+        if xgb_json.is_file() and meta_path.is_file():
+            meta = joblib.load(meta_path)
+            model = xgb.XGBClassifier()
+            model.load_model(str(xgb_json))
+            raw_cm = meta["cost_matrix"]
+            cost_matrix = (
+                BusinessCostMatrixConfig(**raw_cm) if isinstance(raw_cm, dict) else raw_cm
+            )
+            return cls(
+                model=model,
+                calibrator=meta["calibrator"],
+                feature_names=meta["feature_names"],
+                categorical_categories=meta["categorical_categories"],
+                approve_max_pd=meta["approve_max_pd"],
+                reject_min_pd=meta["reject_min_pd"],
+                top_k_reason_codes=meta["top_k_reason_codes"],
+                cost_matrix=cost_matrix,
+                model_name=meta["model_name"],
+            )
+
+        engine_path = model_dir / "decision_engine.joblib"
+        if engine_path.is_file():
+            return joblib.load(engine_path)
+
+        raise FileNotFoundError(
+            f"No trained decision engine artifacts found in {model_dir}. "
+            "Expected xgboost_model.json + engine_metadata.joblib or decision_engine.joblib."
+        )

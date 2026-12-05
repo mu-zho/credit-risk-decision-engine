@@ -15,7 +15,6 @@ import time
 from pathlib import Path
 from typing import Any, Literal
 
-import joblib
 import lightgbm as lgb
 import mlflow
 import numpy as np
@@ -538,10 +537,7 @@ def run_training_pipeline(
     )
 
     model_dir = Path(config.paths.model_dir)
-    model_dir.mkdir(parents=True, exist_ok=True)
-
-    engine_path = model_dir / "decision_engine.joblib"
-    joblib.dump(engine, engine_path, compress=3)
+    engine_path = engine.save_portable(model_dir)
 
     metrics_payload = {
         "champion_model": champion_name,

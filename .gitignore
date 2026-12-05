@@ -15,6 +15,7 @@ data/processed/*
 models/*
 !models/.gitkeep
 reports/drift/*.html
+reports/drift/*.json
 
 # Experiment tracking & secrets
 mlruns/
