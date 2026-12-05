@@ -137,7 +137,7 @@ credit-risk-decision-engine/
 │   ├── features/build_features.py        # 225 leakage-free DuckDB/Polars features
 │   ├── models/{train.py,decision_engine.py} # CV training, calibrator, P&L optimizer, SHAP
 │   └── monitoring/{drift_report.py,fairness_audit.py} # Evidently AI & ECOA 80% audit
-├── tests/                                # 26 automated unit & integration tests
+├── tests/                                # 25 automated unit & integration tests
 ├── Dockerfile
 ├── docker-compose.yml                    # One-command API (:8000) + Dashboard (:8501)
 ├── Makefile
