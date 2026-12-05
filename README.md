@@ -21,10 +21,10 @@ Optimizing a 3-zone policy (**Auto-Approve `< 8%` PD**, **Manual Review `8%–22
 
 | Metric | Approve All Baseline | Naive `0.50` Cutoff | XGBoost Runner-Up | **Champion Engine (LightGBM)** |
 |---|---:|---:|---:|---:|
-| **OOF ROC-AUC / PR-AUC** | — | — | `0.7836` / `0.2735` | **`0.7868`** / **`0.2778`** |
-| **KS-Statistic** | — | — | `42.72%` | **`43.50%`** |
-| **Calibration (Brier / ECE)** | — | `0.1741` / `0.2946` *(raw)* | `0.0661` / `0.00038` | **`0.0659`** / **`0.00020`** *(isotonic)* |
-| **Optimal 3-Zone Cutoffs** | `—` | `0.50` / `0.50` | `8%` / `24%` | **`8%` / `22%`** |
+| **OOF ROC-AUC / PR-AUC** | N/A *(no model)* | `0.7868` / `0.2778` *(same model)* | `0.7836` / `0.2735` | **`0.7868`** / **`0.2778`** |
+| **KS-Statistic** | N/A *(no model)* | `43.50%` *(same model)* | `42.72%` | **`43.50%`** |
+| **Calibration (Brier / ECE)** | N/A *(no model)* | `0.1741` / `0.2946` *(raw)* | `0.0661` / `0.00038` | **`0.0659`** / **`0.00020`** *(isotonic)* |
+| **Decision Cutoffs** | None *(100% approve)* | `0.50` / `0.50` | `8%` / `24%` | **`8%` / `22%`** |
 | **Approved Default Rate** | `8.07%` | `7.78%` | `3.44%` | **`3.23%`** *(-58% vs Naive)* |
 | **Total Default Loss (307k apps)** | `$211.01M` | `$202.26M` | `$87.32M` | **`$81.36M`** |
 | **Simulated Net Profit (OOF)** | `$213.02M` | `$220.63M` | `$298.01M` | **`$298.80M`** (**`+$78.17M` lift**) |
@@ -36,15 +36,15 @@ Optimizing a 3-zone policy (**Auto-Approve `< 8%` PD**, **Manual Review `8%–22
 
 ```mermaid
 flowchart LR
-    A[7 Kaggle CSV Tables<br/>307k Apps + 58M History] --> B[DuckDB Streaming<br/>ZSTD Parquet]
-    B --> C[Pandera Polars<br/>Schema & Integrity Audit]
-    C --> D[DuckDB + Polars<br/>225 Leakage-Free Features]
-    D --> E[Stratified 5-Fold CV<br/>LightGBM vs XGBoost + Optuna + MLflow]
-    E --> F[OOF Isotonic Calibration<br/>+ 3-Zone P&L Optimizer]
-    F --> G[Portable Model Bundle<br/>Decision Engine + Metadata]
-    G --> H[FastAPI REST API<br/>/predict + Top-5 SHAP]
-    G --> I[Streamlit Underwriter<br/>P&L, SHAP & Fairness UI]
-    G --> J[Evidently AI Drift &<br/>ECOA 80% Fairness Audit]
+    A["7 Kaggle CSV Tables<br/>307k Apps + 58M History"] --> B["DuckDB Streaming<br/>ZSTD Parquet"]
+    B --> C["Pandera Polars<br/>Schema & Integrity Audit"]
+    C --> D["DuckDB + Polars<br/>225 Leakage-Free Features"]
+    D --> E["Stratified 5-Fold CV<br/>LightGBM vs XGBoost + Optuna + MLflow"]
+    E --> F["OOF Isotonic Calibration<br/>+ 3-Zone P&L Optimizer"]
+    F --> G["Portable Model Bundle<br/>Decision Engine + Metadata"]
+    G --> H["FastAPI REST API<br/>/predict + Top-5 SHAP"]
+    G --> I["Streamlit Underwriter<br/>P&L, SHAP & Fairness UI"]
+    G --> J["Evidently AI Drift &<br/>ECOA 80% Fairness Audit"]
 ```
 
 ---

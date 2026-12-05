@@ -77,6 +77,7 @@ FEATURE_DESCRIPTIONS: dict[str, str] = {
     "pos_last_12m_dpd_count": "POS Past-Due Months (Last 12M)",
     "pos_prev_nunique": "Distinct Historical POS Loans",
     "pos_active_count": "Active POS Loan Monthly Records",
+    "pos_dpd_def_max": "Max POS Past-Due Days (With Tolerance)",
     "prev_amt_annuity_mean": "Prior Loans Avg. Monthly Annuity",
     "prev_app_count": "Total Prior Loan Applications",
     "prev_amt_credit_mean": "Prior Loans Avg. Credit Amount",
@@ -84,6 +85,7 @@ FEATURE_DESCRIPTIONS: dict[str, str] = {
     "inst_dpd_mean": "Avg. Installment Days Past Due",
     "inst_payment_ratio_mean": "Avg. Installment Payment-to-Due Ratio",
     "bureau_days_credit_max": "Days Since Most Recent Bureau Credit",
+    "bureau_active_debt_to_credit_ratio": "Active External Bureau Debt-to-Credit Ratio",
 }
 
 

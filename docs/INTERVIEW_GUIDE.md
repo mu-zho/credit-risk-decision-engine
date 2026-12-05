@@ -10,14 +10,14 @@ Cheat-sheet ringkas dalam bahasa Indonesia agar kamu bisa menjelaskan proyek ini
 >
 > Alih-alih sekadar mengejar AUC di notebook dengan batas keputusan 0.50, saya menggunakan **DuckDB + Polars** untuk merangkai 225 fitur bebas leakage, melatih dan mengadu **LightGBM (Optuna-tuned) vs XGBoost dengan Isotonic Calibration** (Champion **LightGBM ROC-AUC `0.7868`, KS `43.50%`**, ECE turun 99.9% ke `0.00020`), lalu mengoptimasi 3 zona keputusan (`AUTO_APPROVE < 8%`, `MANUAL_REVIEW 8–22%`, `AUTO_REJECT >= 22%`) berdasarkan matriks kerugian bisnis nyata.
 >
-> Hasilnya meningkatkan simulasi profit portofolio sebesar **+\$78.17 juta** dibanding threshold naive `0.50` dan menurunkan gagal bayar pada pinjaman disetujui dari `7.78%` menjadi `3.23%`. Sistem ini sudah dibungkus dalam **FastAPI** (dengan Top-5 **SHAP Reason Codes** untuk audit), **Streamlit Underwriter Simulator**, laporan **Evidently AI Data Drift**, **ECOA 80% Fairness Audit**, **Docker Compose**, dan **GitHub Actions CI**."*
+> Hasilnya meningkatkan simulasi profit portofolio sebesar **+$78.17 juta** dibanding threshold naive `0.50` dan menurunkan gagal bayar pada pinjaman disetujui dari `7.78%` menjadi `3.23%`. Sistem ini sudah dibungkus dalam **FastAPI** (dengan Top-5 **SHAP Reason Codes** untuk audit), **Streamlit Underwriter Simulator**, laporan **Evidently AI Data Drift**, **ECOA 80% Fairness Audit**, **Docker Compose**, dan **GitHub Actions CI**."*
 
 ---
 
 ## 2. Jawaban Pertanyaan Tersulit Klien / Interviewer
 
 ### Q1: Kenapa tidak pakai threshold standar `0.50`?
-Karena biaya kesalahan di kredit **tidak simetris**. Dengan asumsi pinjaman `\$10,000`, margin bunga pinjaman lancar adalah `+\$1,500` (15%), sedangkan kerugian gagal bayar (LGD 85%) adalah `-\$8,500` — rasionya **5.67×**. Di data Home Credit yang base default rate-nya `8.07%`, skor PD yang terkalibrasi hampir tidak pernah melewati `0.50`. Threshold `0.50` meloloskan `99.4%` pemohon sehingga bank rugi `\$202.3M` karena default. Optimasi 3 zona kita memangkas kerugian default lebih dari separuh ke `\$81.4M` dan menyaring kasus abu-abu (`8%–22%`) ke analis manusia.
+Karena biaya kesalahan di kredit **tidak simetris**. Dengan asumsi pinjaman `$10,000`, margin bunga pinjaman lancar adalah `+$1,500` (15%), sedangkan kerugian gagal bayar (LGD 85%) adalah `-$8,500` — rasionya **5.67×**. Di data Home Credit yang base default rate-nya `8.07%`, skor PD yang terkalibrasi hampir tidak pernah melewati `0.50`. Threshold `0.50` meloloskan `99.4%` pemohon sehingga bank rugi `$202.3M` karena default. Optimasi 3 zona kita memangkas kerugian default lebih dari separuh ke `$81.4M` dan menyaring kasus abu-abu (`8%–22%`) ke analis manusia.
 
 ### Q2: Kenapa harus ada *Probability Calibration* (Isotonic)?
 Karena saat training data *imbalanced* kita memakai `scale_pos_weight ≈ 11.4`, probabilitas mentah LightGBM terdorong naik jauh di atas kenyataan (`ECE = 0.2946`, `Brier = 0.1741`). Kalau langsung dipakai menghitung `Expected Profit = (1 - PD) * Margin - PD * LGD`, angkanya pasti salah. Setelah kalibrasi **Isotonic** secara *out-of-fold*, `ECE` turun ke `0.00020` dan `Brier` turun ke `0.0659` — artinya prediksi `10%` benar-benar mencerminkan risiko gagal bayar ~10%.
