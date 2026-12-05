@@ -29,5 +29,6 @@ access_token
 .DS_Store
 Thumbs.db
 
-# Local agent skills
+# Local agent skills & personal notes
 .agents/
+docs/INTERVIEW_GUIDE.md

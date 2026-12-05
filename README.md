@@ -130,8 +130,7 @@ credit-risk-decision-engine/
 ├── configs/config.yaml                   # Centralized paths, cost matrix, & thresholds
 ├── docs/
 │   ├── assets/                           # Portfolio charts embedded in README
-│   ├── Credit_Risk_Decision_Engine_Case_Study.pdf # 8-slide executive case study deck
-│   └── INTERVIEW_GUIDE.md                # Client pitch & technical Q&A cheat-sheet
+│   └── Credit_Risk_Decision_Engine_Case_Study.pdf # 8-slide executive case study deck
 ├── notebooks/
 │   ├── 01_eda_data_quality.ipynb         # Colab EDA, DuckDB Parquet & Pandera audit
 │   └── 02_modeling_and_decision_engine.ipynb # Colab training, Optuna, calibration & SHAP
