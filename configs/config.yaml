@@ -5,6 +5,7 @@ project:
 paths:
   raw_data_dir: "data/raw"
   processed_data_dir: "data/processed"
+  parquet_data_dir: "data/processed/parquet"
   model_dir: "models"
   drift_report_dir: "reports/drift"
 
@@ -12,6 +13,7 @@ data:
   id_col: "SK_ID_CURR"
   target_col: "TARGET"
   anomaly_days_employed: 365243
+  kaggle_competition: "home-credit-default-risk"
 
 training:
   n_splits: 5
