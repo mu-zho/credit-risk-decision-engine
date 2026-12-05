@@ -11,6 +11,8 @@ An end-to-end, production-grade **Credit Risk Scoring, Cost-Sensitive Policy Opt
 
 Instead of stopping at a Jupyter notebook claiming high AUC with an arbitrary `0.50` cutoff, this system translates calibrated default probabilities into **maximum expected portfolio profit**, attaches **individual SHAP reason codes** for every credit decision, and monitors **data drift** and **ECOA 80% fairness compliance**.
 
+> **Executive Presentation:** View or download the 8-slide case study deck in [`docs/Credit_Risk_Decision_Engine_Case_Study.pdf`](docs/Credit_Risk_Decision_Engine_Case_Study.pdf).
+
 ---
 
 ## Executive Summary & Business Impact
@@ -128,6 +130,7 @@ credit-risk-decision-engine/
 ├── configs/config.yaml                   # Centralized paths, cost matrix, & thresholds
 ├── docs/
 │   ├── assets/                           # Portfolio charts embedded in README
+│   ├── Credit_Risk_Decision_Engine_Case_Study.pdf # 8-slide executive case study deck
 │   └── INTERVIEW_GUIDE.md                # Client pitch & technical Q&A cheat-sheet
 ├── notebooks/
 │   ├── 01_eda_data_quality.ipynb         # Colab EDA, DuckDB Parquet & Pandera audit
