@@ -17,17 +17,18 @@ Instead of stopping at a Jupyter notebook claiming high AUC with an arbitrary `0
 
 Under a standard consumer-lending cost structure (`$10,000` average principal, `15%` good-loan interest margin = `+$1,500`, `85%` Loss Given Default = `-$8,500`, `$25` manual analyst review cost), **one defaulted loan wipes out the profit of ~5.7 repaid loans**.
 
-Optimizing a 3-zone policy (**Auto-Approve `< 9%` PD**, **Manual Review `9%–27%` PD**, **Auto-Reject `>= 27%` PD**) on **Isotonic-calibrated XGBoost** delivers:
+Optimizing a 3-zone policy (**Auto-Approve `< 8%` PD**, **Manual Review `8%–22%` PD**, **Auto-Reject `>= 22%` PD**) on **Optuna-tuned, Isotonic-calibrated LightGBM** (which outperformed XGBoost in 5-fold Stratified CV) delivers:
 
-| Metric | Approve All Baseline | Naive `0.50` Cutoff | **Champion 3-Zone Engine (XGBoost)** |
-|---|---:|---:|---:|
-| **OOF ROC-AUC / PR-AUC** | — | — | **`0.7849`** / **`0.2752`** |
-| **KS-Statistic** | — | — | **`43.05%`** |
-| **Calibration (Brier / ECE)** | — | `0.1668` / `0.2827` *(raw)* | **`0.0660`** / **`0.00033`** *(isotonic)* |
-| **Approved Default Rate** | `8.07%` | `7.73%` | **`3.53%`** *(-54% vs Naive)* |
-| **Total Default Loss (307k apps)** | `$211.01M` | `$200.50M` | **`$94.32M`** |
-| **Simulated Net Profit (OOF)** | `$213.02M` | `$222.05M` | **`$299.16M`** (**`+$77.11M` lift**) |
-| **Net Profit / Application** | `$692.71` | `$722.07` | **`$972.84`** (**`+$250.77` / app**) |
+| Metric | Approve All Baseline | Naive `0.50` Cutoff | XGBoost Runner-Up | **Champion Engine (LightGBM)** |
+|---|---:|---:|---:|---:|
+| **OOF ROC-AUC / PR-AUC** | — | — | `0.7836` / `0.2735` | **`0.7868`** / **`0.2778`** |
+| **KS-Statistic** | — | — | `42.72%` | **`43.50%`** |
+| **Calibration (Brier / ECE)** | — | `0.1741` / `0.2946` *(raw)* | `0.0661` / `0.00038` | **`0.0659`** / **`0.00020`** *(isotonic)* |
+| **Optimal 3-Zone Cutoffs** | `—` | `0.50` / `0.50` | `8%` / `24%` | **`8%` / `22%`** |
+| **Approved Default Rate** | `8.07%` | `7.78%` | `3.44%` | **`3.23%`** *(-58% vs Naive)* |
+| **Total Default Loss (307k apps)** | `$211.01M` | `$202.26M` | `$87.32M` | **`$81.36M`** |
+| **Simulated Net Profit (OOF)** | `$213.02M` | `$220.63M` | `$298.01M` | **`$298.80M`** (**`+$78.17M` lift**) |
+| **Net Profit / Application** | `$692.71` | `$717.48` | `$969.11` | **`$971.66`** (**`+$254.18` / app**) |
 
 ---
 
@@ -38,11 +39,11 @@ flowchart LR
     A[7 Kaggle CSV Tables<br/>307k Apps + 58M History] --> B[DuckDB Streaming<br/>ZSTD Parquet]
     B --> C[Pandera Polars<br/>Schema & Integrity Audit]
     C --> D[DuckDB + Polars<br/>225 Leakage-Free Features]
-    D --> E[Stratified 5-Fold CV<br/>LightGBM vs XGBoost + MLflow]
+    D --> E[Stratified 5-Fold CV<br/>LightGBM vs XGBoost + Optuna + MLflow]
     E --> F[OOF Isotonic Calibration<br/>+ 3-Zone P&L Optimizer]
-    F --> G[Portable Model Bundle<br/>XGBoost JSON + Metadata]
+    F --> G[Portable Model Bundle<br/>Decision Engine + Metadata]
     G --> H[FastAPI REST API<br/>/predict + Top-5 SHAP]
-    G --> I[Streamlit Underwriter<br/>P&L & Risk Simulator]
+    G --> I[Streamlit Underwriter<br/>P&L, SHAP & Fairness UI]
     G --> J[Evidently AI Drift &<br/>ECOA 80% Fairness Audit]
 ```
 
@@ -51,12 +52,12 @@ flowchart LR
 ## Visual Evaluation & Explainability
 
 ### 1. Probability Calibration & 3-Zone Portfolio P&L Lift
-Isotonic calibration eliminates the upward bias introduced by class-imbalance weighting (`scale_pos_weight ≈ 11.4`), reducing Expected Calibration Error (ECE) by **99.9%** (`0.2827 → 0.00033`) so predicted PDs map directly to dollar expected loss:
+Isotonic calibration eliminates the upward bias introduced by class-imbalance weighting (`scale_pos_weight ≈ 11.4`), reducing Expected Calibration Error (ECE) by **99.9%** (`0.2946 → 0.00020`) so predicted PDs map directly to dollar expected loss:
 
 ![Calibration and Portfolio PnL](docs/assets/calibration_and_pnl.png)
 
 ### 2. Global Portfolio Risk Drivers & Individual SHAP Audit Trail
-Six of the Top-12 global split-gain drivers are engineered multi-table features (`EXT_SOURCE_MEAN`, `EXT_SOURCE_MIN`, `cc_last_6m_utilization_mean`, `GOODS_TO_CREDIT_RATIO`, `inst_late_rate`, `inst_last_180d_dpd_max`). Every decision returns an individual Top-5 SHAP breakdown:
+Ten of the Top-12 global split-gain drivers are engineered multi-table features (`EXT_SOURCE_MEAN`, `CREDIT_TERM`, `EXT_SOURCE_MIN`, `EXT_SOURCE_2_X_3`, `GOODS_TO_CREDIT_RATIO`, `pos_cnt_instalment_future_mean`, `cc_last_6m_utilization_mean`, `inst_late_rate`, `EXT_SOURCE_MAX`, `bureau_active_debt_to_credit_ratio`). Every decision returns an individual Top-5 SHAP breakdown:
 
 ![Top Features and SHAP Audit](docs/assets/top_features_and_shap.png)
 
@@ -71,46 +72,46 @@ Six of the Top-12 global split-gain drivers are engineered multi-table features 
 - **Automated Anti-Leakage Tests ([`tests/test_features.py`](tests/test_features.py)):** Verifies bit-for-bit identical features when `TARGET` is flipped and exact train/test schema parity.
 
 ### Evidently AI Drift & ECOA Fairness Audits
-- **Data Drift ([`src/monitoring/drift_report.py`](src/monitoring/drift_report.py)):** Runs `DataDriftPreset()` over Top-20 features + `calibrated_pd`. Under simulated macro stress (`--simulate-stress`), detects `3/21` (`14.29%`) shifted features (`EXT_SOURCE_MEAN`, `inst_late_rate`, `calibrated_pd`) and exports an interactive HTML report.
-- **Subgroup Fairness Audit ([`src/monitoring/fairness_audit.py`](src/monitoring/fairness_audit.py)):** Evaluated on 5,000 stratified reference applications (`approve < 9%`, `reject >= 27%`):
-  - **`CODE_GENDER`:** Disparate Impact Ratio = **`0.8284`** (**PASS** ECOA 80% rule; Female `75.1%` approve / `7.25%` obs. default vs Male `62.2%` approve / `9.71%` obs. default; calibration gap `<= 0.32%`).
-  - **`AGE_BAND`:** Disparate Impact Ratio = **`0.6225`** (**FLAGGED for compliance review**; `<30` cohort exhibits `11.95%` observed default rate vs `60+` at `4.66%`, calibration gap `<= 0.53%` across all bands — transparently surfaced for ECOA age-neutral policy review).
+- **Data Drift ([`src/monitoring/drift_report.py`](src/monitoring/drift_report.py)):** Runs `DataDriftPreset()` over Top-20 features + `calibrated_pd`. Under simulated macro stress (`--simulate-stress`), detects `4/21` (`19.05%`) shifted features (`EXT_SOURCE_MEAN`, `inst_late_rate`, `EXT_SOURCE_3`, `calibrated_pd`) and exports an interactive HTML report.
+- **Subgroup Fairness Audit ([`src/monitoring/fairness_audit.py`](src/monitoring/fairness_audit.py)):** Evaluated on 5,000 stratified reference applications (`approve < 8%`, `reject >= 22%`):
+  - **`CODE_GENDER`:** Disparate Impact Ratio = **`0.8039`** (**PASS** ECOA 80% rule; Female `71.8%` approve / `7.25%` obs. default vs Male `57.7%` approve / `9.71%` obs. default; calibration gap `<= 0.37%`).
+  - **`AGE_BAND`:** Disparate Impact Ratio = **`0.5831`** (**FLAGGED for compliance review**; `<30` cohort exhibits `11.95%` observed default rate vs `60+` at `4.66%`, calibration gap `<= 0.47%` across all bands — transparently surfaced for ECOA age-neutral policy review).
 
 ---
 
 ## Audit-Ready REST API (`POST /predict`)
 
-Interactive Swagger docs are served at `http://localhost:8000/docs`. Sample live response from the loaded champion XGBoost engine (with lazy-cached `shap.TreeExplainer`, ~`150ms` warm single-request CPU latency):
+Interactive Swagger docs are served at `http://localhost:8000/docs`. Sample live response from the loaded champion LightGBM engine (with lazy-cached `shap.TreeExplainer`, ~`121ms` warm single-request CPU latency):
 
 ```json
 {
-  "applicant_id": 100002,
-  "model_name": "xgboost",
-  "raw_pd": 0.782934,
-  "calibrated_pd": 0.26875,
-  "decision": "MANUAL_REVIEW",
-  "risk_band": "MEDIUM",
-  "expected_profit": -1187.5,
+  "applicant_id": 100001,
+  "model_name": "lightgbm",
+  "raw_pd": 0.808569,
+  "calibrated_pd": 0.282597,
+  "decision": "AUTO_REJECT",
+  "risk_band": "HIGH",
+  "expected_profit": -1325.97,
   "thresholds": {
-    "approve_max_pd": 0.09,
-    "reject_min_pd": 0.27
+    "approve_max_pd": 0.08,
+    "reject_min_pd": 0.22
   },
   "reason_codes": [
     {
-      "feature": "GOODS_TO_CREDIT_RATIO",
-      "label": "Collateral Goods-to-Credit LTV Proxy",
-      "feature_value": 0.7163,
-      "shap_impact": 0.198597,
+      "feature": "EXT_SOURCE_MEAN",
+      "label": "Average External Credit Score",
+      "feature_value": 0.3159,
+      "shap_impact": 0.634876,
       "direction": "increases_risk",
-      "reason_text": "Collateral Goods-to-Credit LTV Proxy (0.716) increases default risk (+0.1986)"
+      "reason_text": "Average External Credit Score (0.316) increases default risk (+0.6349)"
     },
     {
-      "feature": "ORGANIZATION_TYPE",
-      "label": "Employer Industry / Organization",
-      "feature_value": "Housing",
-      "shap_impact": -0.169341,
-      "direction": "decreases_risk",
-      "reason_text": "Employer Industry / Organization (Housing) reduces default risk (-0.1693)"
+      "feature": "pos_last_12m_dpd_count",
+      "label": "POS Past-Due Months (Last 12M)",
+      "feature_value": 10.0,
+      "shap_impact": 0.289309,
+      "direction": "increases_risk",
+      "reason_text": "POS Past-Due Months (Last 12M) (10.00) increases default risk (+0.2893)"
     }
   ]
 }

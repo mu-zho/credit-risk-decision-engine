@@ -513,8 +513,11 @@ class CreditDecisionEngine:
         }
         joblib.dump(meta, model_dir / "engine_metadata.joblib", compress=3)
 
+        xgb_json = model_dir / "xgboost_model.json"
         if self.model_name == "xgboost" and hasattr(self.model, "save_model"):
-            self.model.save_model(str(model_dir / "xgboost_model.json"))
+            self.model.save_model(str(xgb_json))
+        elif xgb_json.is_file():
+            xgb_json.unlink()
 
         engine_path = model_dir / "decision_engine.joblib"
         joblib.dump(self, engine_path, compress=3)
@@ -529,23 +532,24 @@ class CreditDecisionEngine:
 
         if xgb_json.is_file() and meta_path.is_file():
             meta = joblib.load(meta_path)
-            model = xgb.XGBClassifier()
-            model.load_model(str(xgb_json))
-            raw_cm = meta["cost_matrix"]
-            cost_matrix = (
-                BusinessCostMatrixConfig(**raw_cm) if isinstance(raw_cm, dict) else raw_cm
-            )
-            return cls(
-                model=model,
-                calibrator=meta["calibrator"],
-                feature_names=meta["feature_names"],
-                categorical_categories=meta["categorical_categories"],
-                approve_max_pd=meta["approve_max_pd"],
-                reject_min_pd=meta["reject_min_pd"],
-                top_k_reason_codes=meta["top_k_reason_codes"],
-                cost_matrix=cost_matrix,
-                model_name=meta["model_name"],
-            )
+            if meta.get("model_name") == "xgboost":
+                model = xgb.XGBClassifier()
+                model.load_model(str(xgb_json))
+                raw_cm = meta["cost_matrix"]
+                cost_matrix = (
+                    BusinessCostMatrixConfig(**raw_cm) if isinstance(raw_cm, dict) else raw_cm
+                )
+                return cls(
+                    model=model,
+                    calibrator=meta["calibrator"],
+                    feature_names=meta["feature_names"],
+                    categorical_categories=meta["categorical_categories"],
+                    approve_max_pd=meta["approve_max_pd"],
+                    reject_min_pd=meta["reject_min_pd"],
+                    top_k_reason_codes=meta["top_k_reason_codes"],
+                    cost_matrix=cost_matrix,
+                    model_name=meta["model_name"],
+                )
 
         engine_path = model_dir / "decision_engine.joblib"
         if engine_path.is_file():
