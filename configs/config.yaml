@@ -1,0 +1,33 @@
+project:
+  name: "credit-risk-decision-engine"
+  random_state: 42
+
+paths:
+  raw_data_dir: "data/raw"
+  processed_data_dir: "data/processed"
+  model_dir: "models"
+  drift_report_dir: "reports/drift"
+
+data:
+  id_col: "SK_ID_CURR"
+  target_col: "TARGET"
+  anomaly_days_employed: 365243
+
+training:
+  n_splits: 5
+  test_size: 0.2
+  calibration_method: "isotonic"
+  mlflow_experiment: "home_credit_risk_v1"
+
+business_cost_matrix:
+  # Asumsi finansial per satuan pokok pinjaman (bisa disimulasikan di dashboard)
+  avg_loan_amount: 10000.0
+  interest_margin_rate: 0.15       # Profit jika nasabah baik disetujui (15%)
+  loss_given_default_rate: 0.85    # Kerugian bersih jika nasabah gagal bayar (85%)
+  manual_review_cost: 25.0         # Biaya operasional analis kredit per aplikasi
+
+decision_policy:
+  # Threshold awal sebelum dioptimasi secara matematis pada tahap modeling
+  approve_max_pd: 0.08             # PD < 8%  -> AUTO APPROVE
+  reject_min_pd: 0.25              # PD >= 25% -> AUTO REJECT (di antaranya: MANUAL REVIEW)
+  top_k_reason_codes: 5            # Jumlah faktor SHAP untuk audit trail

@@ -1,0 +1,28 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Data & model artifacts (simpan struktur folder lewat .gitkeep saja)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+reports/drift/*.html
+
+# Experiment tracking & secrets
+mlruns/
+mlartifacts/
+.env
+kaggle.json
+
+# Notebook checkpoints & OS files
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
