@@ -1118,10 +1118,11 @@ def build_slide_9(data: dict[str, Any]) -> plt.Figure:
             )
 
     hrule(ax, 0.045, 0.955, 0.315, color=INK, lw=1.5)
-    txt(ax, 0.045, 0.285, "Author & Repository", role="sans_semilight", size=11.0, color=SLATE)
-    txt(ax, 0.045, 0.246, AUTHOR_DISPLAY, role="serif_bold", size=20.0, color=INK)
-    txt(ax, 0.045, 0.184, "https://github.com/mu-zho/credit-risk-decision-engine", role="mono", size=11.0, color=OXBLOOD)
-    txt(ax, 0.045, 0.132, "MIT License  |  Reproducible with Docker, uv, and GitHub Actions CI", role="sans", size=10.5, color=SLATE)
+    txt(ax, 0.045, 0.288, "Author, Code & Live Demo", role="sans_semilight", size=10.8, color=SLATE)
+    txt(ax, 0.045, 0.252, AUTHOR_DISPLAY, role="serif_bold", size=19.5, color=INK)
+    txt(ax, 0.045, 0.194, "Code: https://github.com/mu-zho/credit-risk-decision-engine", role="mono", size=10.4, color=OXBLOOD)
+    txt(ax, 0.045, 0.155, "Demo: https://credit-risk-decision-engine.streamlit.app/", role="mono", size=10.4, color=PINE)
+    txt(ax, 0.045, 0.110, "MIT License  |  Reproducible with Docker, uv, and GitHub Actions CI", role="sans", size=10.2, color=SLATE)
 
     flat_box(ax, 0.585, 0.098, 0.370, 0.192, fc=STONE)
     txt(ax, 0.606, 0.270, "Reproduce Locally (uv + Python 3.14)", role="sans_bold", size=11.2, color=INK)

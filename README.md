@@ -11,7 +11,7 @@ A **Credit Risk Scoring, Cost-Sensitive Policy Optimization, and Compliance Audi
 
 Instead of stopping at a Jupyter notebook claiming high AUC with an arbitrary `0.50` cutoff, this system maps calibrated default probabilities to **maximum expected portfolio profit**, attaches **individual SHAP reason codes** for every credit decision, and runs **data drift** and **ECOA 80% fairness compliance** checks. Every number below comes from [`models/training_metrics.json`](models/training_metrics.json) and matches the 9-slide deck.
 
-> **Executive Presentation:** View or download [`docs/Credit_Risk_Decision_Engine_Case_Study.pdf`](docs/Credit_Risk_Decision_Engine_Case_Study.pdf) (9 slides, reproducible via `uv run python -m src.reporting.build_deck`). | **Streamlit App:** Pre-configured with [`.streamlit/config.toml`](.streamlit/config.toml), [`requirements.txt`](requirements.txt), and the `models/` inference bundle for Streamlit Community Cloud.
+**Live Demo:** [Open Interactive Streamlit Underwriter App](https://credit-risk-decision-engine.streamlit.app/) | [View 9-Slide Case Study PDF](docs/Credit_Risk_Decision_Engine_Case_Study.pdf)
 
 ---
 
