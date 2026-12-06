@@ -1,57 +1,57 @@
-# Dual editorial light/dark theme aligned with the case study visual system
+# Minimalist GitHub Light / Dark Streamlit theme aligned with repository docs
 
 [theme]
-font = "'Instrument Sans':https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap"
-headingFont = "'Fraunces':https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&display=swap"
-codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&display=swap"
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
 baseFontSize = 14
-baseRadius = "medium"
-buttonRadius = "medium"
+baseRadius = "small"
+buttonRadius = "small"
 showWidgetBorder = true
-showSidebarBorder = false
+showSidebarBorder = true
 paddingTop = "1.25rem"
 paddingBottom = "3rem"
 metricValueFontSize = "1.85rem"
 metricValueFontWeight = 600
 
 [theme.light]
-primaryColor = "#991B1B"
-backgroundColor = "#F7F5F0"
-secondaryBackgroundColor = "#EFECE4"
-textColor = "#18181B"
-linkColor = "#991B1B"
-borderColor = "#D4CFC5"
-codeBackgroundColor = "#EFECE4"
-codeTextColor = "#18181B"
-dataframeHeaderBackgroundColor = "#EFECE4"
-dataframeHeaderTextColor = "#18181B"
-dataframeBorderColor = "#D4CFC5"
-chartCategoricalColors = ["#14532D", "#991B1B", "#52525B", "#B45309", "#1D4ED8", "#0F766E"]
+primaryColor = "#0969DA"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F6F8FA"
+textColor = "#1F2328"
+linkColor = "#0969DA"
+borderColor = "#D0D7DE"
+codeBackgroundColor = "#F6F8FA"
+codeTextColor = "#1F2328"
+dataframeHeaderBackgroundColor = "#F6F8FA"
+dataframeHeaderTextColor = "#1F2328"
+dataframeBorderColor = "#D0D7DE"
+chartCategoricalColors = ["#2B7BBA", "#27AE60", "#E67E22", "#D9534F", "#95A5A6", "#6E7781"]
 
 [theme.light.sidebar]
-backgroundColor = "#EFECE4"
-secondaryBackgroundColor = "#E5E0D5"
-textColor = "#18181B"
-borderColor = "#D4CFC5"
-primaryColor = "#991B1B"
+backgroundColor = "#F6F8FA"
+secondaryBackgroundColor = "#EAECEF"
+textColor = "#1F2328"
+borderColor = "#D0D7DE"
+primaryColor = "#0969DA"
 
 [theme.dark]
-primaryColor = "#DC2626"
-backgroundColor = "#161513"
-secondaryBackgroundColor = "#22201D"
-textColor = "#F3EFE8"
-linkColor = "#F87171"
-borderColor = "#3A3631"
-codeBackgroundColor = "#22201D"
-codeTextColor = "#F3EFE8"
-dataframeHeaderBackgroundColor = "#22201D"
-dataframeHeaderTextColor = "#F3EFE8"
-dataframeBorderColor = "#3A3631"
-chartCategoricalColors = ["#4ADE80", "#F87171", "#A1A1AA", "#FBBF24", "#60A5FA", "#2DD4BF"]
+primaryColor = "#1F6FEB"
+backgroundColor = "#0D1117"
+secondaryBackgroundColor = "#161B22"
+textColor = "#E6EDF3"
+linkColor = "#58A6FF"
+borderColor = "#30363D"
+codeBackgroundColor = "#161B22"
+codeTextColor = "#E6EDF3"
+dataframeHeaderBackgroundColor = "#161B22"
+dataframeHeaderTextColor = "#E6EDF3"
+dataframeBorderColor = "#30363D"
+chartCategoricalColors = ["#58A6FF", "#3FB950", "#D29922", "#F85149", "#8B949E", "#A371F7"]
 
 [theme.dark.sidebar]
-backgroundColor = "#1D1B18"
-secondaryBackgroundColor = "#292622"
-textColor = "#F3EFE8"
-borderColor = "#3A3631"
-primaryColor = "#DC2626"
+backgroundColor = "#161B22"
+secondaryBackgroundColor = "#21262D"
+textColor = "#E6EDF3"
+borderColor = "#30363D"
+primaryColor = "#1F6FEB"
