@@ -1,0 +1,14 @@
+streamlit>=1.57.0
+pandas>=2.2.0,<3.0.0
+numpy>=1.26.4
+polars>=1.0.0
+pyarrow>=16.0.0
+pydantic>=2.7.0
+pyyaml>=6.0.1
+scikit-learn>=1.5.0
+lightgbm>=4.4.0
+shap>=0.45.0
+evidently>=0.4.30
+joblib>=1.4.2
+matplotlib>=3.8.0
+fastapi>=0.111.0

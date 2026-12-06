@@ -1,0 +1,164 @@
+{
+  "champion_model": "lightgbm",
+  "n_rows": 307511,
+  "n_features": 225,
+  "default_rate": 0.080729,
+  "models": {
+    "lightgbm": {
+      "raw_metrics": {
+        "roc_auc": 0.78744,
+        "pr_auc": 0.280395,
+        "brier_score": 0.174108,
+        "log_loss": 0.5218,
+        "ks_statistic": 0.435572,
+        "ece": 0.294617
+      },
+      "calibrated_metrics": {
+        "roc_auc": 0.786776,
+        "pr_auc": 0.27778,
+        "brier_score": 0.065895,
+        "log_loss": 0.236997,
+        "ks_statistic": 0.434981,
+        "ece": 0.000202
+      },
+      "mean_best_iteration": 955.6,
+      "threshold_optimization": {
+        "best_approve_max_pd": 0.08,
+        "best_reject_min_pd": 0.22,
+        "best_metrics": {
+          "approve_max_pd": 0.08,
+          "reject_min_pd": 0.22,
+          "n_applications": 307511,
+          "n_approve": 205051,
+          "n_manual_review": 76031,
+          "n_reject": 26429,
+          "approve_rate": 0.6668,
+          "manual_review_rate": 0.2472,
+          "reject_rate": 0.0859,
+          "approved_default_rate": 0.032324,
+          "net_profit": 298796700.0,
+          "profit_per_application": 971.66,
+          "total_default_loss": 81363700.0,
+          "total_review_cost": 1900775.0,
+          "opportunity_cost": 27069000.0
+        },
+        "baselines": {
+          "approve_all": {
+            "approve_max_pd": 1.01,
+            "reject_min_pd": 1.01,
+            "n_applications": 307511,
+            "n_approve": 307511,
+            "n_manual_review": 0,
+            "n_reject": 0,
+            "approve_rate": 1.0,
+            "manual_review_rate": 0.0,
+            "reject_rate": 0.0,
+            "approved_default_rate": 0.080729,
+            "net_profit": 213016500.0,
+            "profit_per_application": 692.71,
+            "total_default_loss": 211012500.0,
+            "total_review_cost": 0.0,
+            "opportunity_cost": 0.0
+          },
+          "naive_050": {
+            "approve_max_pd": 0.5,
+            "reject_min_pd": 0.5,
+            "n_applications": 307511,
+            "n_approve": 305721,
+            "n_manual_review": 0,
+            "n_reject": 1790,
+            "approve_rate": 0.9942,
+            "manual_review_rate": 0.0,
+            "reject_rate": 0.0058,
+            "approved_default_rate": 0.077832,
+            "net_profit": 220631500.0,
+            "profit_per_application": 717.48,
+            "total_default_loss": 202257500.0,
+            "total_review_cost": 0.0,
+            "opportunity_cost": 1140000.0
+          }
+        },
+        "profit_lift_vs_naive_050": 78165200.0,
+        "profit_lift_vs_approve_all": 85780200.0
+      }
+    },
+    "xgboost": {
+      "raw_metrics": {
+        "roc_auc": 0.784275,
+        "pr_auc": 0.276118,
+        "brier_score": 0.164376,
+        "log_loss": 0.498338,
+        "ks_statistic": 0.427605,
+        "ece": 0.278495
+      },
+      "calibrated_metrics": {
+        "roc_auc": 0.783572,
+        "pr_auc": 0.273502,
+        "brier_score": 0.066122,
+        "log_loss": 0.238098,
+        "ks_statistic": 0.427215,
+        "ece": 0.000382
+      },
+      "mean_best_iteration": 468.4,
+      "threshold_optimization": {
+        "best_approve_max_pd": 0.08,
+        "best_reject_min_pd": 0.24,
+        "best_metrics": {
+          "approve_max_pd": 0.08,
+          "reject_min_pd": 0.24,
+          "n_applications": 307511,
+          "n_approve": 209429,
+          "n_manual_review": 76054,
+          "n_reject": 22028,
+          "approve_rate": 0.681,
+          "manual_review_rate": 0.2473,
+          "reject_rate": 0.0716,
+          "approved_default_rate": 0.034355,
+          "net_profit": 298012675.0,
+          "profit_per_application": 969.11,
+          "total_default_loss": 87323050.0,
+          "total_review_cost": 1901350.0,
+          "opportunity_cost": 21988500.0
+        },
+        "baselines": {
+          "approve_all": {
+            "approve_max_pd": 1.01,
+            "reject_min_pd": 1.01,
+            "n_applications": 307511,
+            "n_approve": 307511,
+            "n_manual_review": 0,
+            "n_reject": 0,
+            "approve_rate": 1.0,
+            "manual_review_rate": 0.0,
+            "reject_rate": 0.0,
+            "approved_default_rate": 0.080729,
+            "net_profit": 213016500.0,
+            "profit_per_application": 692.71,
+            "total_default_loss": 211012500.0,
+            "total_review_cost": 0.0,
+            "opportunity_cost": 0.0
+          },
+          "naive_050": {
+            "approve_max_pd": 0.5,
+            "reject_min_pd": 0.5,
+            "n_applications": 307511,
+            "n_approve": 305488,
+            "n_manual_review": 0,
+            "n_reject": 2023,
+            "approve_rate": 0.9934,
+            "manual_review_rate": 0.0,
+            "reject_rate": 0.0066,
+            "approved_default_rate": 0.077627,
+            "net_profit": 221092000.0,
+            "profit_per_application": 718.97,
+            "total_default_loss": 201569000.0,
+            "total_review_cost": 0.0,
+            "opportunity_cost": 1368000.0
+          }
+        },
+        "profit_lift_vs_naive_050": 76920675.0,
+        "profit_lift_vs_approve_all": 84996175.0
+      }
+    }
+  }
+}

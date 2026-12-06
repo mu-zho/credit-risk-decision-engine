@@ -1,0 +1,122 @@
+[
+  {
+    "feature": "EXT_SOURCE_MEAN",
+    "gain": 705968.2819
+  },
+  {
+    "feature": "ORGANIZATION_TYPE",
+    "gain": 223318.0913
+  },
+  {
+    "feature": "CREDIT_TERM",
+    "gain": 85900.3421
+  },
+  {
+    "feature": "EXT_SOURCE_MIN",
+    "gain": 74897.5159
+  },
+  {
+    "feature": "EXT_SOURCE_2_X_3",
+    "gain": 60035.0328
+  },
+  {
+    "feature": "GOODS_TO_CREDIT_RATIO",
+    "gain": 55961.6058
+  },
+  {
+    "feature": "OCCUPATION_TYPE",
+    "gain": 46218.2056
+  },
+  {
+    "feature": "pos_cnt_instalment_future_mean",
+    "gain": 42911.2695
+  },
+  {
+    "feature": "cc_last_6m_utilization_mean",
+    "gain": 39132.0584
+  },
+  {
+    "feature": "inst_late_rate",
+    "gain": 38837.4443
+  },
+  {
+    "feature": "EXT_SOURCE_MAX",
+    "gain": 37906.7664
+  },
+  {
+    "feature": "bureau_active_debt_to_credit_ratio",
+    "gain": 33221.2793
+  },
+  {
+    "feature": "EXT_SOURCE_3",
+    "gain": 32773.9939
+  },
+  {
+    "feature": "AMT_ANNUITY",
+    "gain": 29871.3415
+  },
+  {
+    "feature": "prev_app_to_credit_ratio_mean",
+    "gain": 29842.3424
+  },
+  {
+    "feature": "NAME_EDUCATION_TYPE",
+    "gain": 28203.4912
+  },
+  {
+    "feature": "prev_amt_annuity_mean",
+    "gain": 27183.5069
+  },
+  {
+    "feature": "CODE_GENDER",
+    "gain": 26448.1684
+  },
+  {
+    "feature": "prev_cnt_payment_mean",
+    "gain": 25408.9319
+  },
+  {
+    "feature": "EXT_SOURCE_1_X_2",
+    "gain": 24534.3754
+  },
+  {
+    "feature": "bureau_debt_to_credit_ratio",
+    "gain": 24188.5434
+  },
+  {
+    "feature": "OWN_CAR_AGE",
+    "gain": 23730.222
+  },
+  {
+    "feature": "DAYS_EMPLOYED",
+    "gain": 23393.5896
+  },
+  {
+    "feature": "AMT_GOODS_PRICE",
+    "gain": 23141.2452
+  },
+  {
+    "feature": "prev_refusal_rate",
+    "gain": 22902.0485
+  },
+  {
+    "feature": "DAYS_BIRTH",
+    "gain": 21530.8306
+  },
+  {
+    "feature": "bureau_days_credit_max",
+    "gain": 20171.2571
+  },
+  {
+    "feature": "inst_dpd_mean",
+    "gain": 18332.7063
+  },
+  {
+    "feature": "EXT_SOURCE_1",
+    "gain": 17621.8167
+  },
+  {
+    "feature": "AGE_YEARS",
+    "gain": 17452.9096
+  }
+]

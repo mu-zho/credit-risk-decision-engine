@@ -1,17 +1,17 @@
-# Credit Risk Scoring & Audit-Ready Decision Engine
+# Credit Risk Scoring & Cost-Sensitive Decision Engine
 
 [![CI](https://github.com/mu-zho/credit-risk-decision-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/mu-zho/credit-risk-decision-engine/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.111%2B-009688?logo=fastapi&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.36%2B-FF4B4B?logo=streamlit&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.57%2B-FF4B4B?logo=streamlit&logoColor=white)
 ![Ruff](https://img.shields.io/badge/Lint-Ruff-261230?logo=ruff&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-An end-to-end, production-grade **Credit Risk Scoring, Cost-Sensitive Policy Optimization, and Regulatory Audit Engine** built on the real 7-table [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk) relational dataset (>58M historical records across 307,511 applications).
+A **Credit Risk Scoring, Cost-Sensitive Policy Optimization, and Compliance Audit System** built on the real 7-table [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk) relational dataset (>58M historical records across 307,511 applications).
 
-Instead of stopping at a Jupyter notebook claiming high AUC with an arbitrary `0.50` cutoff, this system translates calibrated default probabilities into **maximum expected portfolio profit**, attaches **individual SHAP reason codes** for every credit decision, and monitors **data drift** and **ECOA 80% fairness compliance**.
+Instead of stopping at a Jupyter notebook claiming high AUC with an arbitrary `0.50` cutoff, this system maps calibrated default probabilities to **maximum expected portfolio profit**, attaches **individual SHAP reason codes** for every credit decision, and runs **data drift** and **ECOA 80% fairness compliance** checks. Every number below comes from [`models/training_metrics.json`](models/training_metrics.json) and matches the 9-slide deck.
 
-> **Executive Presentation:** View or download the 8-slide case study deck in [`docs/Credit_Risk_Decision_Engine_Case_Study.pdf`](docs/Credit_Risk_Decision_Engine_Case_Study.pdf).
+> **Executive Presentation:** View or download [`docs/Credit_Risk_Decision_Engine_Case_Study.pdf`](docs/Credit_Risk_Decision_Engine_Case_Study.pdf) (9 slides, reproducible via `uv run python -m src.reporting.build_deck`). | **Streamlit App:** Pre-configured with [`.streamlit/config.toml`](.streamlit/config.toml), [`requirements.txt`](requirements.txt), and the `models/` inference bundle for Streamlit Community Cloud.
 
 ---
 
@@ -33,6 +33,17 @@ Optimizing a 3-zone policy (**Auto-Approve `< 8%` PD**, **Manual Review `8%–22
 | **Net Profit / Application** | `$692.71` | `$717.48` | `$969.11` | **`$971.66`** (**`+$254.18` / app**) |
 
 > **Calibration note:** Both `Naive 0.50 Cutoff` and `Champion Engine (LightGBM)` evaluate on the same isotonic-calibrated OOF probabilities to isolate the P&L impact of cost-sensitive thresholding. Before calibration, raw class-weighted LightGBM scores recorded `ROC-AUC 0.7874`, `KS 43.56%`, `Brier 0.1741`, and `ECE 0.2946`.
+
+### Economic Sensitivity Analysis (5,000 Stratified OOF Sample)
+
+Evaluated on [`models/reference_sample.parquet`](models/reference_sample.parquet) via `simulate_portfolio_pnl` to stress-test the `[8%, 22%]` policy under tightening credit margins and higher default severity (`$10,000` average principal):
+
+| Scenario | Economic Assumptions | Naive `0.50` Profit / App | 3-Zone `[8%, 22%]` Profit / App | Incremental Lift / App |
+|---|---|---:|---:|---:|
+| **Severe Stress** | `12%` margin, `95%` LGD, `$35` review, `55%` catch | `$352.98` | **`$630.10`** | **`+$277.12`** |
+| **Conservative** | `13%` margin, `90%` LGD, `$30` review, `60%` catch | `$483.92` | **`$753.51`** | **`+$269.59`** |
+| **Base Case** | `15%` margin, `85%` LGD, `$25` review, `70%` catch | `$706.50` | **`$977.58`** | **`+$271.08`** |
+| **Optimistic** | `17%` margin, `80%` LGD, `$20` review, `75%` catch | `$929.08` | **`$1,185.67`** | **`+$256.59`** |
 
 ---
 
@@ -79,11 +90,11 @@ Ten of the Top-12 global split-gain drivers are engineered multi-table features 
 - **Data Drift ([`src/monitoring/drift_report.py`](src/monitoring/drift_report.py)):** Runs `DataDriftPreset()` over Top-20 features + `calibrated_pd`. Under simulated macro stress (`--simulate-stress`), detects `4/21` (`19.05%`) shifted features (`EXT_SOURCE_MEAN`, `inst_late_rate`, `EXT_SOURCE_3`, `calibrated_pd`) and exports an interactive HTML report.
 - **Subgroup Fairness Audit ([`src/monitoring/fairness_audit.py`](src/monitoring/fairness_audit.py)):** Evaluated on 5,000 stratified reference applications (`approve < 8%`, `reject >= 22%`):
   - **`CODE_GENDER`:** Disparate Impact Ratio = **`0.8039`** (**PASS** ECOA 80% rule; Female `71.8%` approve / `7.25%` obs. default vs Male `57.7%` approve / `9.71%` obs. default; calibration gap `<= 0.37%`).
-  - **`AGE_BAND`:** Disparate Impact Ratio = **`0.5831`** (**FLAGGED for compliance review**; `<30` cohort exhibits `11.95%` observed default rate vs `60+` at `4.66%`, calibration gap `<= 0.47%` across all bands — transparently surfaced for ECOA age-neutral policy review).
+  - **`AGE_BAND`:** Disparate Impact Ratio = **`0.5831`** (**FLAGGED for compliance review**; `<30` cohort exhibits `11.95%` observed default rate vs `60+` at `4.66%`, calibration gap `<= 0.47%` across all bands, transparently surfaced for ECOA age-neutral policy review).
 
 ---
 
-## Audit-Ready REST API (`POST /predict`)
+## REST API (`POST /predict`)
 
 Interactive Swagger docs are served at `http://localhost:8000/docs`. Sample live response from the loaded champion LightGBM engine (with lazy-cached `shap.TreeExplainer`, ~`121ms` warm single-request CPU latency):
 
@@ -128,25 +139,30 @@ Interactive Swagger docs are served at `http://localhost:8000/docs`. Sample live
 ```text
 credit-risk-decision-engine/
 ├── .github/workflows/ci.yml              # GitHub Actions: Ruff + Pytest on every push
+├── .streamlit/config.toml                # Dual editorial light/dark Streamlit theme
 ├── app/dashboard.py                      # Streamlit Underwriter P&L, SHAP & Fairness UI
-├── configs/config.yaml                   # Centralized paths, cost matrix, & thresholds
+├── configs/config.yaml                   # Centralized paths, cost matrix & thresholds
 ├── docs/
 │   ├── assets/                           # Portfolio charts embedded in README
-│   └── Credit_Risk_Decision_Engine_Case_Study.pdf # 8-slide executive case study deck
+│   └── Credit_Risk_Decision_Engine_Case_Study.pdf # 9-slide large-type editorial PDF
+├── models/                               # Lightweight LightGBM bundle, metrics JSON & 5k sample (~2.3 MB)
 ├── notebooks/
 │   ├── 01_eda_data_quality.ipynb         # Colab EDA, DuckDB Parquet & Pandera audit
 │   └── 02_modeling_and_decision_engine.ipynb # Colab training, Optuna, calibration & SHAP
+├── reports/drift/drift_summary.json      # Tracked Evidently stress-test JSON summary
 ├── src/
 │   ├── api/{main.py,schemas.py}          # FastAPI endpoints (/health, /model-info, /predict)
 │   ├── data/{ingest.py,validate.py}      # Kaggle CLI + DuckDB Parquet + Pandera schemas
 │   ├── features/build_features.py        # 225 leakage-free DuckDB/Polars features
 │   ├── models/{train.py,decision_engine.py} # CV training, calibrator, P&L optimizer, SHAP
-│   └── monitoring/{drift_report.py,fairness_audit.py} # Evidently AI & ECOA 80% audit
+│   ├── monitoring/{drift_report.py,fairness_audit.py} # Evidently AI & ECOA 80% audit
+│   └── reporting/build_deck.py           # Reproducible 9-slide PDF deck generator
 ├── tests/                                # 25 automated unit & integration tests
 ├── Dockerfile
 ├── docker-compose.yml                    # One-command API (:8000) + Dashboard (:8501)
 ├── Makefile
-└── pyproject.toml
+├── pyproject.toml
+└── requirements.txt                      # Lean dependency list for Streamlit Community Cloud
 ```
 
 ---
@@ -172,19 +188,24 @@ uv run pytest -v
 uv run uvicorn src.api.main:app --host 127.0.0.1 --port 8000 --reload
 uv run streamlit run app/dashboard.py
 
-# Option B: Full stack via Docker Compose (requires trained artifacts in ./models)
+# Regenerate the 9-slide case study PDF from models/ & reports/
+uv run python -m src.reporting.build_deck
+
+# Option B: Full stack via Docker Compose
 docker compose up --build
 ```
 
 ### 4. Reproduce Full Dataset Pipeline (Local or Google Colab)
 1. Configure `KAGGLE_API_TOKEN` (or `~/.kaggle/kaggle.json`) and accept rules for `home-credit-default-risk`.
-2. Run the pipeline end-to-end via `Makefile` (or run [`notebooks/01_eda_data_quality.ipynb`](notebooks/01_eda_data_quality.ipynb) & [`notebooks/02_modeling_and_decision_engine.ipynb`](notebooks/02_modeling_and_decision_engine.ipynb) in Google Colab):
+2. Run all pipeline stages via `Makefile` (or run [`notebooks/01_eda_data_quality.ipynb`](notebooks/01_eda_data_quality.ipynb) & [`notebooks/02_modeling_and_decision_engine.ipynb`](notebooks/02_modeling_and_decision_engine.ipynb) in Google Colab):
    ```bash
    make ingest validate features train drift fairness
    ```
 
 ---
 
-## License
+## License, Dataset & Author
 
-Released under the [MIT License](LICENSE).
+- Source code licensed under the [MIT License](LICENSE).
+- Underlying Home Credit Default Risk dataset (`home-credit-default-risk`) remains subject to Kaggle competition terms.
+- Author: **Rifqi Sirojul Muzhoffar** ([github.com/mu-zho](https://github.com/mu-zho))

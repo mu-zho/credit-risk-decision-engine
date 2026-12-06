@@ -14,8 +14,14 @@ data/processed/*
 !data/processed/.gitkeep
 models/*
 !models/.gitkeep
+!models/decision_engine.joblib
+!models/engine_metadata.joblib
+!models/feature_importance.json
+!models/reference_sample.parquet
+!models/training_metrics.json
 reports/drift/*.html
 reports/drift/*.json
+!reports/drift/drift_summary.json
 
 # Experiment tracking & secrets
 mlruns/

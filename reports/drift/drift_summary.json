@@ -1,0 +1,38 @@
+{
+  "n_reference_rows": 5000,
+  "n_current_rows": 2000,
+  "n_monitored_columns": 21,
+  "monitored_columns": [
+    "EXT_SOURCE_MEAN",
+    "ORGANIZATION_TYPE",
+    "CREDIT_TERM",
+    "EXT_SOURCE_MIN",
+    "EXT_SOURCE_2_X_3",
+    "GOODS_TO_CREDIT_RATIO",
+    "OCCUPATION_TYPE",
+    "pos_cnt_instalment_future_mean",
+    "cc_last_6m_utilization_mean",
+    "inst_late_rate",
+    "EXT_SOURCE_MAX",
+    "bureau_active_debt_to_credit_ratio",
+    "EXT_SOURCE_3",
+    "AMT_ANNUITY",
+    "prev_app_to_credit_ratio_mean",
+    "NAME_EDUCATION_TYPE",
+    "prev_amt_annuity_mean",
+    "CODE_GENDER",
+    "prev_cnt_payment_mean",
+    "EXT_SOURCE_1_X_2",
+    "calibrated_pd"
+  ],
+  "drifted_columns_count": 4,
+  "drift_share": 0.1905,
+  "dataset_drift_detected": false,
+  "drifted_columns": [
+    "EXT_SOURCE_MEAN",
+    "inst_late_rate",
+    "EXT_SOURCE_3",
+    "calibrated_pd"
+  ],
+  "html_report_path": "reports\\drift\\data_drift_report.html"
+}

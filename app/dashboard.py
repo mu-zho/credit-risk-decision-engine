@@ -12,7 +12,6 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import streamlit as st
-import streamlit.components.v1 as components
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter
 
@@ -37,7 +36,7 @@ from src.monitoring.fairness_audit import run_fairness_audit
 
 st.set_page_config(
     page_title="Credit Risk Decision Engine",
-    page_icon="🏦",
+    page_icon=":material/account_balance:",
     layout="wide",
 )
 
@@ -99,7 +98,7 @@ def main() -> None:
     cfg = load_config(ROOT_DIR / "configs/config.yaml")
     model_dir = ROOT_DIR / cfg.paths.model_dir
 
-    st.title("Audit-Ready Credit Risk & Cost-Sensitive Decision Engine")
+    st.title("Credit Risk Scoring & Cost-Sensitive Decision Engine")
     st.caption(
         "Calibrated Probability of Default (PD) + Expected-Loss Threshold Policy + "
         "SHAP Audit Trail + Evidently AI Drift Monitoring"
@@ -256,7 +255,13 @@ def main() -> None:
                     va="bottom" if val >= 0 else "top",
                     fontweight="bold",
                 )
-            st.pyplot(fig)
+            st.pyplot(
+                fig,
+                alt=(
+                    f"Bar chart comparing net profit across Approve All, Naive 0.50, and "
+                    f"3-zone policy (${custom_res['net_profit']:,.0f})"
+                ),
+            )
             plt.close(fig)
 
             policy_rows = [
@@ -276,7 +281,12 @@ def main() -> None:
                     ("3-Zone Policy (Active)", custom_res),
                 )
             ]
-            st.dataframe(pd.DataFrame(policy_rows), width="stretch", hide_index=True)
+            st.dataframe(
+                pd.DataFrame(policy_rows),
+                width="stretch",
+                hide_index=True,
+                alt="Portfolio P&L breakdown across Approve All, Naive 0.50, and active 3-zone policy",
+            )
 
             with st.expander("View Technical Simulation Payload (JSON)"):
                 st.json(custom_res)
@@ -439,7 +449,10 @@ def main() -> None:
                 ],
                 loc="lower right",
             )
-            st.pyplot(fig_shap)
+            st.pyplot(
+                fig_shap,
+                alt=f"Horizontal bar chart of top SHAP default-risk drivers for {active_decision} applicant",
+            )
             plt.close(fig_shap)
 
             display_reasons = pd.DataFrame(
@@ -452,7 +465,12 @@ def main() -> None:
                     "Audit Explanation": reasons_df["reason_text"],
                 }
             )
-            st.dataframe(display_reasons, width="stretch", hide_index=True)
+            st.dataframe(
+                display_reasons,
+                width="stretch",
+                hide_index=True,
+                alt="Top applicant risk factors, observed values, SHAP impacts, and explanations",
+            )
 
     with tab3:
         st.subheader("Champion Model Benchmarks & Evidently AI Drift Check")
@@ -473,7 +491,12 @@ def main() -> None:
                         "Lift vs Naive 0.50": f"+${th['profit_lift_vs_naive_050']:,.0f}",
                     }
                 )
-            st.dataframe(pd.DataFrame(comp_rows), width="stretch", hide_index=True)
+            st.dataframe(
+                pd.DataFrame(comp_rows),
+                width="stretch",
+                hide_index=True,
+                alt="Out-of-fold validation comparison of LightGBM and XGBoost calibration and net profit",
+            )
 
         if importance_data:
             imp_df = pd.DataFrame(importance_data).head(15).copy()
@@ -488,7 +511,10 @@ def main() -> None:
             ax_imp.set_axisbelow(True)
             ax_imp.set_title("Top 15 Portfolio Risk Drivers by Split Gain")
             ax_imp.set_xlabel("Total Split Gain")
-            st.pyplot(fig_imp)
+            st.pyplot(
+                fig_imp,
+                alt="Horizontal bar chart of top 15 portfolio risk drivers ranked by LightGBM split gain",
+            )
             plt.close(fig_imp)
 
         if ref_df is not None and "calibrated_pd" in ref_df.columns:
@@ -512,7 +538,7 @@ def main() -> None:
                     )
 
                 for attr_name, attr_res in attrs.items():
-                    st.markdown(f"**Subgroup Breakdown — {format_feature_label(attr_name)}**")
+                    st.markdown(f"**Subgroup Breakdown: {format_feature_label(attr_name)}**")
                     grp_rows = [
                         {
                             "Subgroup": g["group"],
@@ -530,7 +556,12 @@ def main() -> None:
                         }
                         for g in attr_res["groups"]
                     ]
-                    st.dataframe(pd.DataFrame(grp_rows), width="stretch", hide_index=True)
+                    st.dataframe(
+                        pd.DataFrame(grp_rows),
+                        width="stretch",
+                        hide_index=True,
+                        alt=f"ECOA subgroup fairness and calibration metrics for {format_feature_label(attr_name)}",
+                    )
 
         st.divider()
         st.subheader("Evidently AI Data Drift Audit")
@@ -576,7 +607,11 @@ def main() -> None:
                 mime="text/html",
             )
             if st.checkbox("Preview Evidently HTML Report Inline"):
-                components.html(html_bytes.decode("utf-8"), height=650, scrolling=True)
+                st.iframe(
+                    html_bytes.decode("utf-8"),
+                    height=650,
+                    alt="Evidently AI interactive feature drift report",
+                )
 
 
 if __name__ == "__main__":

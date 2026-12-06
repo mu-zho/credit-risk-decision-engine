@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "credit-risk-decision-engine"
 version = "0.1.0"
-description = "Audit-ready Credit Risk Scoring & Cost-Sensitive Decision Engine"
+description = "Credit Risk Scoring & Cost-Sensitive Decision Engine"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
