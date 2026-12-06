@@ -19,20 +19,20 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from src.api.main import enrich_request_features
-from src.config import BusinessCostMatrixConfig, load_config
-from src.models.decision_engine import (
+from src.api.main import enrich_request_features  # noqa: E402
+from src.config import BusinessCostMatrixConfig, load_config  # noqa: E402
+from src.models.decision_engine import (  # noqa: E402
     CreditDecisionEngine,
     format_display_value,
     format_feature_label,
     simulate_portfolio_pnl,
 )
-from src.monitoring.drift_report import (
+from src.monitoring.drift_report import (  # noqa: E402
     generate_drift_report,
     select_monitoring_columns,
     simulate_drifted_batch,
 )
-from src.monitoring.fairness_audit import run_fairness_audit
+from src.monitoring.fairness_audit import run_fairness_audit  # noqa: E402
 
 st.set_page_config(
     page_title="Credit Risk Decision Engine",

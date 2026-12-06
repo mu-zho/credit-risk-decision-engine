@@ -4,7 +4,7 @@ install:
 	uv sync --extra dev
 
 lint:
-	uv run ruff check src tests app
+	uv run ruff check .
 
 test:
 	uv run pytest -v

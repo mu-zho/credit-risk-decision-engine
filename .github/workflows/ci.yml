@@ -24,7 +24,7 @@ jobs:
         run: uv sync --extra dev
 
       - name: Run Ruff lint
-        run: uv run ruff check src tests app
+        run: uv run ruff check .
 
       - name: Run Pytest suite
         run: uv run pytest -v
