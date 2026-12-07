@@ -66,12 +66,23 @@ A typed YAML contract ([`src/config.py`](src/config.py)) shares cost assumptions
 
 ## Key Engineering Decisions
 
-- **Zero Entity Leakage & Fan-Out Prevention ([`src/features/build_features.py`](src/features/build_features.py)):** Verified `0` overlapping `SK_ID_CURR` identifiers between `application_train` (`307,511`) and `application_test` (`48,744`). Monthly `bureau_balance` (`27.3M` rows) aggregates by `SK_ID_BUREAU` before rolling up to `SK_ID_CURR`, enforced with Polars `validate="1:1"` joins and automated target-flip tests ([`tests/test_features.py`](tests/test_features.py)).
-- **Sentinel Anomaly Isolation ([`src/data/validate.py`](src/data/validate.py)):** Captures `DAYS_EMPLOYED = 365243` (`55,374` rows / `18.01%`, exhibiting a `5.40%` default rate vs. `8.66%` normal) in a binary `DAYS_EMPLOYED_ANOM` flag before nulling the sentinel.
-- **Isotonic Calibration & Cached SHAP Explainability ([`src/models/decision_engine.py`](src/models/decision_engine.py)):** Corrects `scale_pos_weight` (`~11.4`) upward bias by reducing ECE `99.9%` (`0.2946` to `0.00020`). Ten of the Top-12 split-gain drivers are engineered multi-table features, and a lazy-cached `shap.TreeExplainer` serves Top-5 applicant reason codes in `~121 ms` warm CPU latency via `POST /predict` (interactive Swagger schema at `/docs`).
-- **ECOA 80% Fairness & Drift Governance ([`src/monitoring/`](src/monitoring/)):** Evaluated at `[8%, 22%]` on 5,000 stratified reference rows: `CODE_GENDER` passes ECOA parity (`DI = 0.8039`; Female `71.8%` vs. Male `57.7%` approval), while `AGE_BAND` flags `DI = 0.5831` (`<30` cohort `11.95%` observed default vs. `60+` at `4.66%`) with subgroup calibration gaps `<= 0.47 pp`. Under simulated macro stress (`--simulate-stress`), Evidently AI flags `4/21` (`19.05%`) shifted features (`EXT_SOURCE_MEAN`, `inst_late_rate`, `EXT_SOURCE_3`, `calibrated_pd`).
+### 1. Zero Entity Leakage & Fan-Out Prevention
+
+Verified `0` overlapping `SK_ID_CURR` identifiers between `application_train` (`307,511`) and `application_test` (`48,744`) ([`src/features/build_features.py`](src/features/build_features.py)). Monthly `bureau_balance` (`27.3M` rows) aggregates by `SK_ID_BUREAU` before rolling up to `SK_ID_CURR`, enforced with Polars `validate="1:1"` joins and automated target-flip tests ([`tests/test_features.py`](tests/test_features.py)).
+
+### 2. Sentinel Anomaly Isolation
+
+Captures `DAYS_EMPLOYED = 365243` (`55,374` rows / `18.01%`, exhibiting a `5.40%` default rate vs. `8.66%` normal) in a binary `DAYS_EMPLOYED_ANOM` flag before nulling the sentinel ([`src/data/validate.py`](src/data/validate.py)).
+
+### 3. Isotonic Calibration & Cached SHAP Explainability
+
+Corrects `scale_pos_weight` (`~11.4`) upward bias by reducing ECE `99.9%` (`0.2946` to `0.00020`) ([`src/models/decision_engine.py`](src/models/decision_engine.py)). Ten of the Top-12 split-gain drivers are engineered multi-table features, and a lazy-cached `shap.TreeExplainer` serves Top-5 applicant reason codes in `~121 ms` warm CPU latency via `POST /predict` (interactive Swagger schema at `/docs`).
 
 ![Top Features and SHAP Audit](docs/assets/top_features_and_shap.png)
+
+### 4. ECOA 80% Fairness & Drift Governance
+
+Evaluated at `[8%, 22%]` on 5,000 stratified reference rows ([`src/monitoring/`](src/monitoring/)): `CODE_GENDER` passes ECOA parity (`DI = 0.8039`; Female `71.8%` vs. Male `57.7%` approval), while `AGE_BAND` flags `DI = 0.5831` (`<30` cohort `11.95%` observed default vs. `60+` at `4.66%`) with subgroup calibration gaps `<= 0.47 pp`. Under simulated macro stress (`--simulate-stress`), Evidently AI flags `4/21` (`19.05%`) shifted features (`EXT_SOURCE_MEAN`, `inst_late_rate`, `EXT_SOURCE_3`, `calibrated_pd`).
 
 ---
 
